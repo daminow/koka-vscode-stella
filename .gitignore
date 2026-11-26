@@ -1,0 +1,11 @@
+.DS_Store
+Thumbs.db
+__pycache__/
+*.py[cod]
+node_modules/
+.koka/
+.vscode-test/
+.tmp/
+.env
+.env.*
+!.env.example

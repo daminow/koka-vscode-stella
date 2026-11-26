@@ -1,0 +1,143 @@
+{
+  "verified_on": "2026-11-16",
+  "compiler": "3.2.9",
+  "platform": "macOS arm64",
+  "backend": "jsnode",
+  "skills": [
+    {
+      "name": "koka-current-development",
+      "structure": "passed",
+      "references": "passed",
+      "files": [
+        "SKILL.md",
+        "references/language-and-quality.md",
+        "scripts/test_toolchain.py",
+        "scripts/run_probes.py",
+        "scripts/check_toolchain.py",
+        "assets/probes/library.kk",
+        "assets/probes/effects.kk",
+        "assets/probes/core.kk",
+        "assets/probes/wrong-effect.kk",
+        "assets/probes/wrong-type.kk",
+        "assets/probes/foreign.kk"
+      ]
+    },
+    {
+      "name": "koka-vscode-interop",
+      "structure": "passed",
+      "references": "passed",
+      "files": [
+        "SKILL.md",
+        "references/boundary-contracts.md"
+      ]
+    },
+    {
+      "name": "koka-review-docs",
+      "structure": "passed",
+      "references": "passed",
+      "files": [
+        "SKILL.md",
+        "references/docs-contract.md"
+      ]
+    }
+  ],
+  "release_check": {
+    "installed": "3.2.9",
+    "expected": "3.2.9",
+    "latest": "3.2.9",
+    "latest_verified": true,
+    "pin_matches": true,
+    "stable_matches": true
+  },
+  "compiler_probes": {
+    "version": "3.2.9",
+    "backend": "jsnode",
+    "checks": [
+      {
+        "probe": "core",
+        "optimization": 0,
+        "status": "passed"
+      },
+      {
+        "probe": "effects",
+        "optimization": 0,
+        "status": "passed"
+      },
+      {
+        "probe": "foreign",
+        "optimization": 0,
+        "status": "passed"
+      },
+      {
+        "probe": "library",
+        "optimization": 0,
+        "status": "passed"
+      },
+      {
+        "probe": "wrong-type",
+        "optimization": 0,
+        "status": "passed"
+      },
+      {
+        "probe": "wrong-effect",
+        "optimization": 0,
+        "status": "passed"
+      },
+      {
+        "probe": "core",
+        "optimization": 2,
+        "status": "passed"
+      },
+      {
+        "probe": "effects",
+        "optimization": 2,
+        "status": "passed"
+      },
+      {
+        "probe": "foreign",
+        "optimization": 2,
+        "status": "passed"
+      },
+      {
+        "probe": "library",
+        "optimization": 2,
+        "status": "passed"
+      },
+      {
+        "probe": "wrong-type",
+        "optimization": 2,
+        "status": "passed"
+      },
+      {
+        "probe": "wrong-effect",
+        "optimization": 2,
+        "status": "passed"
+      }
+    ],
+    "scope": "bundled examples only; VS Code, async host integration and other backends untested"
+  },
+  "toolchain_unit_tests": {
+    "count": 12,
+    "status": "passed"
+  },
+  "fault_injection": [
+    {
+      "scenario": "wrong-runtime-result",
+      "status": "correctly rejected"
+    },
+    {
+      "scenario": "invalid-negative-control",
+      "status": "correctly rejected"
+    },
+    {
+      "scenario": "missing-fixture",
+      "status": "correctly rejected"
+    }
+  ],
+  "limits": [
+    "No independent model-generation benchmark was run.",
+    "VS Code Extension Host and asynchronous host integration are not validated by these probes.",
+    "C, Web, Windows and Linux are outside this verification.",
+    "Finite checks do not establish complete correctness or security."
+  ]
+}

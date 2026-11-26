@@ -1,0 +1,166 @@
+{
+  "package_version": "0.1.3",
+  "sha256": "3b76346759933d0bd43facf18a35c5482b3443856eb8e65795b74f0ad595b4a7",
+  "manifest": {
+    "name": "stella-language-server",
+    "version": "0.1.3",
+    "description": "Syntax highlighting for Stella, an educational statically typed programming language",
+    "publisher": "NikolaiKudasovfizruk",
+    "repository": "https://github.com/aabounegm/stella-experiment.git",
+    "icon": "images/stella.png",
+    "displayName": "Stella",
+    "files": [
+      "LICENSE",
+      "bin",
+      "out",
+      "images",
+      "snippets",
+      "syntaxes",
+      "src"
+    ],
+    "type": "module",
+    "scripts": {
+      "build": "tsc -b tsconfig.src.json && node esbuild.mjs",
+      "watch": "concurrently -n tsc,esbuild -c blue,yellow \"tsc -b tsconfig.src.json --watch\" \"node esbuild.mjs --watch\"",
+      "lint": "eslint src --ext ts",
+      "langium:generate": "langium generate",
+      "langium:generate:production": "langium generate --mode=production",
+      "langium:watch": "langium generate --watch",
+      "vscode:prepublish": "npm run build && npm run lint",
+      "build:web": "npm run build",
+      "bundle": "vite build",
+      "bundle:serve": "http-server ./dist --port 5175",
+      "dev": "vite",
+      "dev:debug": "vite --debug --force",
+      "serve": "npm run dev",
+      "test": "vitest run"
+    },
+    "dependencies": {
+      "langium": "~3.3.0",
+      "vscode-languageclient": "~9.0.1",
+      "vscode-languageserver": "~9.0.1",
+      "chalk": "~5.3.0",
+      "commander": "~11.0.0",
+      "@codingame/monaco-vscode-editor-service-override": "~11.1.2",
+      "@codingame/monaco-vscode-keybindings-service-override": "~11.1.2",
+      "monaco-editor": "npm:@codingame/monaco-vscode-editor-api@~11.1.2",
+      "monaco-editor-wrapper": "~6.0.0",
+      "monaco-languageclient": "~9.0.0"
+    },
+    "devDependencies": {
+      "vscode": "npm:@codingame/monaco-vscode-api@~11.1.2",
+      "@types/node": "^18.0.0",
+      "@typescript-eslint/parser": "~7.3.1",
+      "@typescript-eslint/eslint-plugin": "~7.3.1",
+      "eslint": "~8.57.0",
+      "langium-cli": "~3.3.0",
+      "typescript": "~5.7.2",
+      "@types/vscode": "~1.67.0",
+      "concurrently": "~8.2.1",
+      "esbuild": "~0.24.2",
+      "@codingame/esbuild-import-meta-url-plugin": "~1.0.2",
+      "vite": "~6.0.7",
+      "http-server": "~14.1.1",
+      "vitest": "~2.1.8"
+    },
+    "volta": {
+      "node": "18.19.1",
+      "npm": "10.2.4"
+    },
+    "engines": {
+      "vscode": "^1.67.0",
+      "node": ">=18.0.0"
+    },
+    "categories": [
+      "Programming Languages"
+    ],
+    "contributes": {
+      "views": {
+        "stellaView": [
+          {
+            "id": "syntaxTree",
+            "name": "Syntax Tree",
+            "when": "resourceLangId == stella"
+          }
+        ]
+      },
+      "viewsContainers": {
+        "activitybar": [
+          {
+            "id": "stellaView",
+            "title": "Stella",
+            "icon": "./images/stella.png"
+          }
+        ]
+      },
+      "menus": {
+        "view/title": [
+          {
+            "command": "stella.refreshSyntaxTree",
+            "group": "navigation",
+            "when": "view == syntaxTree"
+          }
+        ]
+      },
+      "commands": [
+        {
+          "command": "stella.refreshSyntaxTree",
+          "title": "Refresh Syntax Tree",
+          "icon": "$(refresh)"
+        }
+      ],
+      "languages": [
+        {
+          "id": "stella",
+          "aliases": [
+            "Stella",
+            "stella"
+          ],
+          "extensions": [
+            ".stella"
+          ],
+          "icon": {
+            "light": "./images/stella.png",
+            "dark": "./images/stella.png"
+          },
+          "configuration": "./language-configuration.json"
+        }
+      ],
+      "snippets": [
+        {
+          "language": "stella",
+          "path": "./snippets/snippets.json"
+        }
+      ],
+      "grammars": [
+        {
+          "language": "stella",
+          "scopeName": "source.stella",
+          "path": "syntaxes/stella.tmLanguage.json"
+        },
+        {
+          "injectTo": [
+            "text.html.markdown"
+          ],
+          "scopeName": "source.markdown.stella.codeblock",
+          "path": "./syntaxes/md-injection.tmLanguage.json",
+          "embeddedLanguages": {
+            "meta.embedded.block.stella": "stella"
+          }
+        }
+      ]
+    },
+    "activationEvents": [
+      "onLanguage:stella"
+    ],
+    "main": "./out/extension/main.cjs",
+    "bin": {
+      "stella-cli": "./bin/cli.js"
+    }
+  },
+  "inspected_sources": {
+    "extension/src/extension/main.ts": "import type {\n  LanguageClientOptions,\n  ServerOptions,\n} from \"vscode-languageclient/node.js\";\nimport * as vscode from \"vscode\";\nimport * as path from \"node:path\";\nimport { LanguageClient, TransportKind } from \"vscode-languageclient/node.js\";\nimport { highlightDecorationType, SyntaxTreeProvider } from \"./syntax-tree.js\";\n\nlet client: LanguageClient;\n\n// This function is called when the extension is activated.\nexport function activate(context: vscode.ExtensionContext): void {\n  client = startLanguageClient(context);\n\n  const treeProvider = new SyntaxTreeProvider(client);\n  vscode.window.registerTreeDataProvider(\"syntaxTree\", treeProvider);\n  vscode.window.onDidChangeActiveTextEditor((editor) => {\n    if (editor?.document.languageId === \"stella\") {\n      treeProvider.refresh();\n    }\n  });\n  vscode.workspace.onDidChangeTextDocument(() => {\n    vscode.window.activeTextEditor?.setDecorations(highlightDecorationType, []);\n  });\n  vscode.workspace.onDidSaveTextDocument(() => {\n    if (vscode.window.activeTextEditor?.document.languageId === \"stella\") {\n      treeProvider.refresh();\n    }\n  });\n  vscode.commands.registerCommand(\n    \"stella.highlightRegion\",\n    (ranges: vscode.Range | vscode.Range[]) => {\n      vscode.window.activeTextEditor?.setDecorations(\n        highlightDecorationType,\n        Array.isArray(ranges) ? ranges : [ranges]\n      );\n    }\n  );\n  vscode.commands.registerCommand(\"stella.refreshSyntaxTree\", () => {\n    treeProvider.refresh();\n  });\n}\n\n// This function is called when the extension is deactivated.\nexport function deactivate(): Thenable<void> | undefined {\n  if (client) {\n    return client.stop();\n  }\n  return undefined;\n}\n\nfunction startLanguageClient(context: vscode.ExtensionContext): LanguageClient {\n  const serverModule = context.asAbsolutePath(\n    path.join(\"out\", \"language\", \"main.cjs\")\n  );\n  // The debug options for the server\n  // --inspect=6009: runs the server in Node's Inspector mode so VS Code can attach to the server for debugging.\n  // By setting `process.env.DEBUG_BREAK` to a truthy value, the language server will wait until a debugger is attached.\n  const debugOptions = {\n    execArgv: [\n      \"--nolazy\",\n      `--inspect${process.env.DEBUG_BREAK ? \"-brk\" : \"\"}=${\n        process.env.DEBUG_SOCKET || \"6009\"\n      }`,\n    ],\n  };\n\n  // If the extension is launched in debug mode then the debug server options are used\n  // Otherwise the run options are used\n  const serverOptions: ServerOptions = {\n    run: { module: serverModule, transport: TransportKind.ipc },\n    debug: {\n      module: serverModule,\n      transport: TransportKind.ipc,\n      options: debugOptions,\n    },\n  };\n\n  // Options to control the language client\n  const clientOptions: LanguageClientOptions = {\n    documentSelector: [{ scheme: \"*\", language: \"stella\" }],\n  };\n\n  // Create the language client and start the client.\n  const client = new LanguageClient(\n    \"stella\",\n    \"Stella\",\n    serverOptions,\n    clientOptions\n  );\n\n  // Start the client. This will also launch the server\n  client.start();\n  return client;\n}\n",
+    "extension/src/language/lsp/syntax-request.ts": "import { URI } from \"langium\";\nimport { Connection } from \"vscode-languageserver/node.js\";\nimport { StellaServices } from \"../stella-module.js\";\n\ninterface SyntaxRequestParams {\n  uri: string;\n}\n\nexport function registerSyntaxRequest(\n  connection: Connection,\n  services: StellaServices\n): void {\n  connection.onRequest(\n    \"stella/syntaxTree\",\n    async (params: SyntaxRequestParams) => {\n      console.log(\"Received syntax request for\", params.uri);\n      const doc =\n        await services.shared.workspace.LangiumDocuments.getOrCreateDocument(\n          URI.parse(params.uri)\n        );\n\n      const tree = doc.parseResult.value;\n      return services.serializer.JsonSerializer.serialize(tree, {\n        textRegions: true,\n        refText: true,\n      });\n    }\n  );\n}\n",
+    "extension/src/language/stella-module.ts": "import { type Module, inject } from \"langium\";\nimport {\n  createDefaultModule,\n  createDefaultSharedModule,\n  type DefaultSharedModuleContext,\n  type LangiumServices,\n  type LangiumSharedServices,\n  type PartialLangiumServices,\n} from \"langium/lsp\";\nimport {\n  StellaGeneratedModule,\n  StellaGeneratedSharedModule,\n} from \"./generated/module.js\";\nimport {\n  StellaValidator,\n  registerValidationChecks,\n} from \"./stella-validator.js\";\nimport { SemanticTokenProvider } from \"./lsp/semantic-tokens.js\";\nimport { CompletionProvider } from \"./lsp/completion-provider.js\";\nimport { StellaScopeProvider } from \"./references/scope-provider.js\";\nimport { StellaScopeComputation } from \"./references/scope-computation.js\";\nimport { HoverProvider } from \"./lsp/hover-provider.js\";\nimport { StellaCodeActionProvider } from \"./lsp/code-action-provider.js\";\n\n/**\n * Declaration of custom services - add your own service classes here.\n */\nexport type StellaAddedServices = {\n  validation: {\n    StellaValidator: StellaValidator;\n  };\n};\n\n/**\n * Union of Langium default services and your custom services - use this as constructor parameter\n * of custom service classes.\n */\nexport type StellaServices = LangiumServices & StellaAddedServices;\n\n/**\n * Dependency injection module that overrides Langium default services and contributes the\n * declared custom services. The Langium defaults can be partially specified to override only\n * selected services, while the custom services must be fully specified.\n */\nexport const StellaModule: Module<\n  StellaServices,\n  PartialLangiumServices & StellaAddedServices\n> = {\n  validation: {\n    StellaValidator: () => new StellaValidator(),\n  },\n  lsp: {\n    SemanticTokenProvider: (services) => new SemanticTokenProvider(services),\n    CompletionProvider: (services) => new CompletionProvider(services),\n    HoverProvider: (services) => new HoverProvider(services),\n    CodeActionProvider: (services) => new StellaCodeActionProvider(services),\n  },\n  references: {\n    ScopeProvider: (services) => new StellaScopeProvider(services),\n    ScopeComputation: (services) => new StellaScopeComputation(services),\n  },\n};\n\n/**\n * Create the full set of services required by Langium.\n *\n * First inject the shared services by merging two modules:\n *  - Langium default shared services\n *  - Services generated by langium-cli\n *\n * Then inject the language-specific services by merging three modules:\n *  - Langium default language-specific services\n *  - Services generated by langium-cli\n *  - Services specified in this file\n *\n * @param context Optional module context with the LSP connection\n * @returns An object wrapping the shared services and the language-specific services\n */\nexport function createStellaServices(context: DefaultSharedModuleContext): {\n  shared: LangiumSharedServices;\n  Stella: StellaServices;\n} {\n  const shared = inject(\n    createDefaultSharedModule(context),\n    StellaGeneratedSharedModule\n  );\n  const Stella = inject(\n    createDefaultModule({ shared }),\n    StellaGeneratedModule,\n    StellaModule\n  );\n  shared.ServiceRegistry.register(Stella);\n  registerValidationChecks(Stella);\n  if (!context.connection) {\n    // We don't run inside a language server\n    // Therefore, initialize the configuration provider instantly\n    shared.workspace.ConfigurationProvider.initialized({});\n  }\n  return { shared, Stella };\n}\n"
+  }
+}

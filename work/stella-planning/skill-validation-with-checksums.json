@@ -1,0 +1,143 @@
+{
+  "verified_on": "2026-11-16",
+  "compiler": "3.2.9",
+  "platform": "macOS arm64",
+  "backend": "jsnode",
+  "skills": [
+    {
+      "name": "koka-current-development",
+      "structure": "passed",
+      "references": "passed",
+      "files": {
+        "SKILL.md": "7893fa661649b909c8367f5302547de71f8561bb81c6206ad8560f2cea4ef83f",
+        "references/language-and-quality.md": "cf01759b144e8574c25df31463d435ffef173240ef4017cc9e80654678bb7002",
+        "scripts/test_toolchain.py": "dbd7c2401035e277f9084a58fc10d488f598193f31d0714e0a2cf5e4455b7216",
+        "scripts/run_probes.py": "7a41103cad76c605c99a4d311264296cebc415d57ad0a57a25d1d4f361a037af",
+        "scripts/check_toolchain.py": "3e506f41d356c57c8534d8318a705ad36a5ffc178819532bcc88795a342ec16f",
+        "assets/probes/library.kk": "a492dd19bdc4ee48bb1e502d020b9948be6f680855d5805e5285ba423a5e0df4",
+        "assets/probes/effects.kk": "f9c1406a70a8b0ab1a869f4423c6266dd976b945e69943652962fd8d27f72da6",
+        "assets/probes/core.kk": "a102351d8531eb50b0a0777c23cdb1b4b97d8017a27fee65b37b007e3ad52f47",
+        "assets/probes/wrong-effect.kk": "d3f8f68ea8cbdd7d636970aae2bc32c2b05a7c0f1343f9b1e59c1d1be2364d99",
+        "assets/probes/wrong-type.kk": "03219a47416edcdf77426196bc603580850ae902241f7baae7e34859afe629de",
+        "assets/probes/foreign.kk": "1d3ad954031e98d8f3fb66ca86b8677481f9acfc7d509fdb4b4c78d8a84d91ad"
+      }
+    },
+    {
+      "name": "koka-vscode-interop",
+      "structure": "passed",
+      "references": "passed",
+      "files": {
+        "SKILL.md": "7bda641181543bd29078d115708c357a6336193f934428097bb28620a671b132",
+        "references/boundary-contracts.md": "079c062c798f45b9f381eeaee658f99a1206f21bdac08f1eeb67a9cc3c5087b7"
+      }
+    },
+    {
+      "name": "koka-review-docs",
+      "structure": "passed",
+      "references": "passed",
+      "files": {
+        "SKILL.md": "01bb66de922934b268226f083e7efca096827b097585ab6f6abe4950368deba1",
+        "references/docs-contract.md": "b6210d72a2755ba63df2b271e073b6a4d4e1e5e057f7856610a9c2b89dd5b397"
+      }
+    }
+  ],
+  "release_check": {
+    "installed": "3.2.9",
+    "expected": "3.2.9",
+    "latest": "3.2.9",
+    "latest_verified": true,
+    "pin_matches": true,
+    "stable_matches": true
+  },
+  "compiler_probes": {
+    "version": "3.2.9",
+    "backend": "jsnode",
+    "checks": [
+      {
+        "probe": "core",
+        "optimization": 0,
+        "status": "passed"
+      },
+      {
+        "probe": "effects",
+        "optimization": 0,
+        "status": "passed"
+      },
+      {
+        "probe": "foreign",
+        "optimization": 0,
+        "status": "passed"
+      },
+      {
+        "probe": "library",
+        "optimization": 0,
+        "status": "passed"
+      },
+      {
+        "probe": "wrong-type",
+        "optimization": 0,
+        "status": "passed"
+      },
+      {
+        "probe": "wrong-effect",
+        "optimization": 0,
+        "status": "passed"
+      },
+      {
+        "probe": "core",
+        "optimization": 2,
+        "status": "passed"
+      },
+      {
+        "probe": "effects",
+        "optimization": 2,
+        "status": "passed"
+      },
+      {
+        "probe": "foreign",
+        "optimization": 2,
+        "status": "passed"
+      },
+      {
+        "probe": "library",
+        "optimization": 2,
+        "status": "passed"
+      },
+      {
+        "probe": "wrong-type",
+        "optimization": 2,
+        "status": "passed"
+      },
+      {
+        "probe": "wrong-effect",
+        "optimization": 2,
+        "status": "passed"
+      }
+    ],
+    "scope": "bundled examples only; VS Code, async host integration and other backends untested"
+  },
+  "toolchain_unit_tests": {
+    "count": 12,
+    "status": "passed"
+  },
+  "fault_injection": [
+    {
+      "scenario": "wrong-runtime-result",
+      "status": "correctly rejected"
+    },
+    {
+      "scenario": "invalid-negative-control",
+      "status": "correctly rejected"
+    },
+    {
+      "scenario": "missing-fixture",
+      "status": "correctly rejected"
+    }
+  ],
+  "limits": [
+    "No independent model-generation benchmark was run.",
+    "VS Code Extension Host and asynchronous host integration are not validated by these probes.",
+    "C, Web, Windows and Linux are outside this verification.",
+    "Finite checks do not establish complete correctness or security."
+  ]
+}

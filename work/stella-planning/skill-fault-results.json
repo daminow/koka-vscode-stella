@@ -1,0 +1,17 @@
+[
+  {
+    "scenario": "wrong-runtime-result",
+    "status": "correctly rejected",
+    "reason": "core runtime assertion failed: wrong result\nfailed: invalid input\n"
+  },
+  {
+    "scenario": "invalid-negative-control",
+    "status": "correctly rejected",
+    "reason": "wrong-type compile check failed: vfs: [\"/@virtual/wrong-type/@main.kk\"]\nvfs: [\"/@virtual/wrong-type/@main.kk\"]\n"
+  },
+  {
+    "scenario": "missing-fixture",
+    "status": "correctly rejected",
+    "reason": "Required probe is missing: foreign"
+  }
+]
