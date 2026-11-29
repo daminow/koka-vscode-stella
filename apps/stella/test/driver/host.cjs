@@ -1,0 +1,126 @@
+'use strict';
+const vscode = require('vscode');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {createHash} = require('node:crypto');
+const {execFileSync} = require('node:child_process');
+const hash = text => createHash('sha256').update(text).digest('hex');
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function until(name, check) {
+  let last;
+  for (let i = 0; i < 65; i++) {
+    try { const value = await check(); if (value) return value; } catch (e) { last = e; }
+    await sleep(110);
+  }
+  throw Error('Timed out waiting for ' + name + (last ? ': ' + last.message : ''));
+}
+exports.run = async () => {
+  const root = vscode.workspace.workspaceFolders[0].uri;
+  const report = {version: vscode.version, node: process.versions.node, platform: process.platform,
+    architecture: process.arch, trusted: vscode.workspace.isTrusted, checks: []};
+  const output = path.join(root.fsPath, 'result.json');
+  const passed = label => report.checks.push(label);
+  try {
+    const extension = vscode.extensions.getExtension('stella-koka.stella-koka');
+    assert.ok(extension, 'Installed Stella extension missing');
+    const installation = fs.realpathSync(path.join(root.fsPath, '..', 'ext'));
+    assert.equal(path.dirname(fs.realpathSync(extension.extensionPath)), installation);
+    report.serverSha256 = hash(fs.readFileSync(path.join(extension.extensionPath, 'dist/server.cjs')));
+    report.sdkSha256 = JSON.parse(fs.readFileSync(path.join(extension.extensionPath, 'dist/build.json'))).sdkSha256;
+    passed('installed-extension');
+    const uri = vscode.Uri.joinPath(root, 'identity.stella');
+    const doc = await vscode.workspace.openTextDocument(uri);
+    const editor = await vscode.window.showTextDocument(doc);
+    assert.equal(doc.languageId, 'stella');
+    const syntax = await vscode.commands.executeCommand('_workbench.captureSyntaxTokens', uri);
+    assert.ok(JSON.stringify(syntax).includes('keyword.control.stella'));
+    passed('textmate-keyword');
+    const position = new vscode.Position(3, 0);
+    const completions = await until('snippet suggestions', async () => {
+      const list = await vscode.commands.executeCommand('vscode.executeCompletionItemProvider', uri, position, undefined, 100);
+      return list?.items?.find(item => item.kind === vscode.CompletionItemKind.Snippet &&
+        (typeof item.label === 'string' ? item.label : item.label.label) === 'lang');
+    });
+    assert.ok(completions);
+    const beforeSnippet = doc.getText();
+    const end = doc.positionAt(beforeSnippet.length);
+    editor.selection = new vscode.Selection(end, end);
+    assert.equal(completions.insertText.value, 'language core;');
+    assert.ok(await editor.insertSnippet(completions.insertText, end));
+    await until('expanded Stella snippet', () => doc.getText() === beforeSnippet + 'language core;');
+    assert.equal(doc.getText(), beforeSnippet + 'language core;');
+    await vscode.commands.executeCommand('workbench.action.files.revert');
+    assert.equal(doc.getText(), beforeSnippet);
+    passed('stella-snippet');
+    const suffix = '/' + path.basename(path.dirname(root.fsPath)) + '/ext/';
+    const serverCount = () => execFileSync('/bin/ps', ['-axo', 'command='], {encoding: 'utf8'})
+      .split('\n').filter(line => line.includes(suffix) && line.includes('/dist/server.cjs')).length;
+    const api = await extension.activate();
+    if (fs.existsSync(path.join(root.fsPath, 'restricted'))) {
+      assert.equal(vscode.workspace.isTrusted, false);
+      await assert.rejects(api.restart(), /trust/i);
+      assert.equal(serverCount(), 0); passed('restricted-start-refused'); passed('zero-server-processes'); return;
+    }
+    assert.ok(vscode.workspace.isTrusted);
+    await api.ready();
+    assert.equal(serverCount(), 1); passed('one-server-process');
+    const a = doc.getText();
+    const definition = await until('identity definition', async () => {
+      const results = await vscode.commands.executeCommand('vscode.executeDefinitionProvider', uri, new vscode.Position(2, 35));
+      return results?.find(r => (r.targetUri ?? r.uri).toString() === uri.toString() &&
+        doc.getText(r.targetSelectionRange ?? r.range) === 'identity');
+    });
+    assert.ok(definition); passed('definition');
+    const hover = async (line, char) => {
+      const result = await vscode.commands.executeCommand('vscode.executeHoverProvider', uri, new vscode.Position(line, char));
+      return result?.flatMap(r => r.contents.map(c => typeof c === 'string' ? c : c.value)).join('\n') ?? '';
+    };
+    if (fs.existsSync(path.join(root.fsPath, 'reference'))) {
+      const observed = await hover(1, a.split('\n')[1].lastIndexOf('n'));
+      report.referenceTypeHover = observed;
+      const changed = await editor.edit(edit => edit.replace(new vscode.Range(new vscode.Position(0, 0),
+        doc.positionAt(doc.getText().length)), 'language core;\nfn main(flag : Bool) -> Nat { return flag }\n'));
+      assert.ok(changed);
+      await sleep(750);
+      report.referenceTypeDiagnostics = vscode.languages.getDiagnostics(uri).map(d => d.message);
+      passed('reference-server-compatibility');
+      await vscode.commands.executeCommand('workbench.action.files.revert');
+      return;
+    }
+    await until('Nat hover', async () => /\bNat\b/.test(await hover(1, a.split('\n')[1].lastIndexOf('n'))));
+    const first = await until('first syntax tree', () => api.refresh());
+    assert.equal(first.digest, hash(a));
+    const replace = async text => {
+      const end = doc.positionAt(doc.getText().length);
+      assert.ok(await editor.edit(edit => edit.replace(new vscode.Range(new vscode.Position(0, 0), end), text)));
+    };
+    await replace('language core;\nfn main(flag : Bool) -> Nat { return flag }\n');
+    await until('type error', () => vscode.languages.getDiagnostics(uri).some(d =>
+      d.severity === vscode.DiagnosticSeverity.Error && doc.getText(d.range) === 'flag' && /Bool/.test(d.message) && /Nat/.test(d.message)));
+    passed('type-error-range');
+    const b = '// 🦷\r\nlanguage core;\r\nfn main(fresh : Bool) -> Bool { return fresh }\r\n';
+    await replace(b);
+    const buffer = doc.getText();
+    assert.ok(doc.isDirty && buffer.includes('🦷'));
+    await assert.rejects(api.select(first.tree));
+    await until('diagnostics clear', () => vscode.languages.getDiagnostics(uri).length === 0);
+    await api.restart();
+    const second = await until('restarted tree', () => api.refresh());
+    assert.notEqual(second.session, first.session);
+    assert.equal(second.version, doc.version); assert.equal(second.digest, hash(buffer)); assert.equal(fs.readFileSync(uri.fsPath, 'utf8'), a);
+    const flatten = node => [node, ...node.children.flatMap(flatten)];
+    const node = flatten(second.tree).find(n => buffer.slice(n.start, n.end) === 'fresh' && n.kind === 'Var');
+    assert.ok(node, 'Expected an expression node for fresh');
+    assert.equal(await api.select(node), 'fresh'); assert.equal(doc.getText(editor.selection), 'fresh');
+    await until('Bool hover', async () => /\bBool\b/.test(await hover(2, doc.lineAt(2).text.lastIndexOf('fresh') + 2)));
+    passed('hover-Nat-Bool'); passed('stale-selection-refused'); passed('unsaved-restart'); passed('utf16-tree-selection');
+    report.diskDigest = hash(a); report.bufferDigest = hash(buffer);
+    // Restore the disposable editor without saving the unsaved test text.
+    await vscode.commands.executeCommand('workbench.action.files.revert');
+  } catch (e) {
+    report.error = String(e.message ?? e); throw e;
+  } finally {
+    fs.writeFileSync(output, JSON.stringify(report, null, 2) + '\n');
+  }
+};

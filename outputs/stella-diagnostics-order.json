@@ -1,0 +1,29 @@
+{
+  "status": "passed",
+  "serverSha256": "bfad9b9836a352fb87a9cd8325e66d1eeaa9ebb995ae1444a9cc8e2ca6d41390",
+  "changesPerBurst": 48,
+  "cycles": [
+    {
+      "version": 50,
+      "publicationCount": 48,
+      "elapsedMs": 411
+    },
+    {
+      "version": 99,
+      "publicationCount": 48,
+      "elapsedMs": 412
+    },
+    {
+      "version": 148,
+      "publicationCount": 48,
+      "elapsedMs": 404
+    }
+  ],
+  "vsixSha256": "f00ba4edfb6dcab794eff953a9d02b448cfdd746db5b41837acc38c893f14a17",
+  "regressionBefore": {
+    "serverSha256": "c7e580e7e9e58f0e8de8af16dbbaa4828733e299b6dc1b047bf7a8904215f8d6",
+    "failure": "Unhandled Symbol(OperationCancelled)",
+    "exitCode": 1
+  },
+  "harnessSha256": "e3655de65a76e13d9690bf4d1d81aa0c5e477597ad41df9a3709c56619f04751"
+}

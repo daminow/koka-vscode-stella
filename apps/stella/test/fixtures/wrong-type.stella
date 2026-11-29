@@ -1,0 +1,2 @@
+language core;
+fn main(flag : Bool) -> Nat { return flag }

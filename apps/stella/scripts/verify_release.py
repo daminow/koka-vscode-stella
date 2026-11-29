@@ -1,0 +1,97 @@
+"""Cross-check the delivered archives against host receipts; run the packaged LSP."""
+from pathlib import Path
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import tempfile
+import zipfile
+
+root = Path(__file__).resolve().parents[3]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--release', type=Path, default=root / 'outputs/release')
+args = parser.parse_args()
+release = args.release.resolve(strict=True)
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+def read_json(path):
+    return json.loads(path.read_bytes())
+
+def require(value, reason):
+    if not value:
+        raise ValueError(reason)
+
+vsix = release/'stella-koka-0.1.0.vsix'
+sdk = release/'koka-vscode-sdk-0.1.0.tgz'
+server_sdk = release/'stella-server-sdk-0.1.0.tar.gz'
+sdk_hash = sha(sdk.read_bytes())
+vsix_hash = sha(vsix.read_bytes())
+s1_hash = sha(server_sdk.read_bytes())
+with zipfile.ZipFile(vsix) as z:
+    require(len(z.namelist()) == len(set(z.namelist())), 'Duplicate VSIX member')
+    server = z.read('extension/dist/server.cjs')
+    client = z.read('extension/dist/extension.cjs')
+    build = json.loads(z.read('extension/dist/build.json'))
+    require(build['sdkSha256'] == sdk_hash, 'Incorrect SDK in VSIX')
+    for name in build['modules']:
+        require('extension/dist/koka/' + name in z.namelist(), 'Missing Koka runtime module')
+    for name in z.namelist():
+        require(not re.search(r'(^|/)(node_modules|\.git|\.env)(/|$)|\.kki$|\.map$', name), 'Development file in VSIX')
+
+checks = {}
+for name, expected in [('target','1.148.0'), ('lower','1.110.1'), ('restricted','1.148.0'),
+                       ('lower-restricted','1.110.1'), ('reference','1.148.0')]:
+    data = read_json(release / ('host-' + name + '.json'))
+    require(data['vsixSha256'] == vsix_hash and data['sdkSha256'] == sdk_hash and data['version'] == expected, 'Stale host receipt ' + name)
+    require('stella-snippet' in data['checks'] and 'textmate-keyword' in data['checks'], 'Missing declared editor feature')
+    if name == 'reference':
+        require(data.get('referenceVsixSha256') and 'reference-server-compatibility' in data['checks'], 'Missing reference test')
+    else:
+        require(data['serverSha256'] == sha(server), 'Host used a different server')
+        if 'restricted' in name:
+            require(not data['trusted'] and 'zero-server-processes' in data['checks'], 'Restricted server was not checked')
+        else:
+            require(data['diskDigest'] != data['bufferDigest'] and 'unsaved-restart' in data['checks'], 'Missing buffer identity')
+    checks[name] = data['checks']
+
+lifecycle = read_json(root/'outputs/stella-lifecycle-host.json')
+require(lifecycle['extensionSha256'] == sha(client) and lifecycle['sdkSha256'] == sdk_hash and lifecycle['status']=='passed', 'Stale lifecycle receipt')
+consumer = read_json(root/'outputs/document-command-async-host.json')
+require(consumer['sdk_archive_sha256']==sdk_hash and consumer['status']=='passed', 'Wrong consumer SDK')
+for variant in (item for item in consumer['variants'] if item['name'] in ('release','revised')):
+    sample = release / ('document-report-' + variant['name'] + '.vsix')
+    require(variant['vsix_sha256'] == sha(sample.read_bytes()) and variant['installed']['status'] == 'passed', 'Stale sample VSIX')
+orders = read_json(root/'outputs/stella-diagnostics-order.json')
+require(orders['serverSha256'] == sha(server) and orders['vsixSha256'] == vsix_hash
+        and orders['status']=='passed' and len(orders['cycles'])==3, 'Stale diagnostic-order receipt')
+require(read_json(root/'outputs/stella-sdk-surface.json')['sdkSha256']==sdk_hash, 'Stale SDK surface receipt')
+s1 = read_json(release/'server-sdk.json')
+require(s1['archiveSHA256']==s1_hash and s1['modifiedKokaHandler']['after']=='Token: beta', 'Missing server SDK evidence')
+with tempfile.TemporaryDirectory() as temp:
+    extracted = Path(temp)/'server.cjs'
+    extracted.write_bytes(server)
+    ipc_test = Path(__file__).resolve().parents[1] / 'test/ipc.cjs'
+    ipc = json.loads(subprocess.check_output(['node', str(ipc_test), str(extracted)], timeout=70))
+    reference = root / 'inputs/stella-reference-0.1.3.vsix'
+    reference_hash = sha(reference.read_bytes())
+    require(reference_hash == '3b76346759933d0bd43facf18a35c5482b3443856eb8e65795b74f0ad595b4a7',
+            'Unexpected historical VSIX')
+    with zipfile.ZipFile(reference) as archive:
+        reference_server = archive.read('extension/out/language/main.cjs')
+    reference_host = read_json(release / 'host-reference.json')
+    require(reference_host['referenceVsixSha256'] == reference_hash
+            and reference_host['serverSha256'] == sha(reference_server), 'Stale historical host receipt')
+    extracted.write_bytes(reference_server)
+    historical = json.loads(subprocess.check_output(
+        ['node', str(ipc_test), str(extracted), '--legacy'], timeout=70))
+    require(historical['hoverNat'] is None and historical['hoverBool'] is None
+            and historical['diagnostics']['wrong-type'] == [], 'Historical compatibility observations changed')
+result = {'stellaVsix':vsix_hash, 'client':sha(client), 'server':sha(server), 'sdk':sdk_hash, 'serverSdk':s1_hash,
+          'hosts':checks, 'packagedServer':ipc,
+          'historicalReference': {'vsixSha256': reference_hash, 'serverSha256': sha(reference_server),
+                                  'typeAcceptance': 'unmet', 'ipc': historical}}
+(release/'acceptance.json').write_text(json.dumps(result,indent=2)+'\n')
+print('Release archives, installed hosts and packaged server match.')

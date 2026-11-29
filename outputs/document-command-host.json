@@ -1,0 +1,64 @@
+{
+  "scope": "E2 synchronous command slice",
+  "backend": "jsnode",
+  "variants": [
+    {
+      "name": "debug",
+      "optimization": 0,
+      "stage": "complete",
+      "source_sha256": "b310fb8daa6f62e64a9cbe039f415084cee29ed6191a0e099d8b6006e1cbda99",
+      "generated_module_sha256": "f80239aedc81b22159efdef18187737cdd2c9c7137bb9ec0f3a8bff6d799e246",
+      "node": "passed",
+      "host": {
+        "vscode": "1.148.0",
+        "node": "24.22.1",
+        "positive": "Koka document sample.stella: fn main(n: Nat) -> Nat { return n }",
+        "negative": "NO_ACTIVE_DOCUMENT",
+        "status": "passed"
+      }
+    },
+    {
+      "name": "release",
+      "optimization": 2,
+      "stage": "complete",
+      "source_sha256": "b310fb8daa6f62e64a9cbe039f415084cee29ed6191a0e099d8b6006e1cbda99",
+      "generated_module_sha256": "f80239aedc81b22159efdef18187737cdd2c9c7137bb9ec0f3a8bff6d799e246",
+      "node": "passed",
+      "host": {
+        "vscode": "1.148.0",
+        "node": "24.22.1",
+        "positive": "Koka document sample.stella: fn main(n: Nat) -> Nat { return n }",
+        "negative": "NO_ACTIVE_DOCUMENT",
+        "status": "passed"
+      }
+    },
+    {
+      "name": "revised",
+      "optimization": 2,
+      "stage": "complete",
+      "source_sha256": "69d18374b4d2a31c912c938e53dd118fcf41c7661d5a32162ae0250023c5513b",
+      "generated_module_sha256": "0b7eee3c8a3f8153ae7f5fffb68d6293850985f790ee99ed0e232e720462c293",
+      "node": "passed",
+      "host": {
+        "vscode": "1.148.0",
+        "node": "24.22.1",
+        "positive": "Koka revised document sample.stella: fn main(n: Nat) -> Nat { return n }",
+        "negative": "NO_ACTIVE_DOCUMENT",
+        "status": "passed"
+      }
+    }
+  ],
+  "checkout_head": "f80fcc4741c6c6f4770f4db40a490e74b032813c",
+  "checkout_status": "?? examples/document-command/README.md\n?? examples/document-command/document-report.kk\n?? examples/document-command/extension.cjs\n?? examples/document-command/host-test.cjs\n?? examples/document-command/package.json\n?? examples/document-command/run.py",
+  "compiler_version": "3.2.9",
+  "compiler_sha256": "ab6e7ab48281bd9351d8f21494f9cd6cc60cf194de51768c427a9fe16d911888",
+  "node_version": "v22.12.0",
+  "source_sha256": {
+    "document-report.kk": "b310fb8daa6f62e64a9cbe039f415084cee29ed6191a0e099d8b6006e1cbda99",
+    "package.json": "b7594858faefa17a5c74afc4323fae83b83b68bd885dcae46628fe060fa54b0c",
+    "extension.cjs": "914a31205a10aa43753ecb4aa8b818de8cf523f79a70a4d94cb2248bccc90008",
+    "host-test.cjs": "ef043784f901efe91a26631a97ff6510ad9de1ad4c4d80420c541292e9479a54",
+    "run.py": "e88e727c8ea77a0393118cd24e5a4db3c141285237d32cfb0773ad31732e4156"
+  },
+  "status": "passed"
+}

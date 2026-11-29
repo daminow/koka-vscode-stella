@@ -1,0 +1,87 @@
+{
+  "name": "stella-koka",
+  "displayName": "Stella for VS Code",
+  "description": "Stella language tools and syntax tree.",
+  "publisher": "stella-koka",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "vscode": "^1.110.1"
+  },
+  "main": "./dist/extension.cjs",
+  "activationEvents": [
+    "onLanguage:stella",
+    "onView:stellaKoka.tree"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Grammar and snippets are available without starting a language server."
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "stella",
+        "aliases": [
+          "Stella"
+        ],
+        "extensions": [
+          ".stella"
+        ],
+        "configuration": "./assets/language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "stella",
+        "scopeName": "source.stella",
+        "path": "./assets/stella.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "stella",
+        "path": "./assets/snippets.json"
+      }
+    ],
+    "views": {
+      "explorer": [
+        {
+          "id": "stellaKoka.tree",
+          "name": "Stella syntax tree",
+          "when": "resourceLangId == stella && isWorkspaceTrusted"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "stellaKoka.refresh",
+        "title": "Stella: Refresh Syntax Tree"
+      },
+      {
+        "command": "stellaKoka.restart",
+        "title": "Stella: Restart Language Server"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "package": "python3 scripts/package_vsix.py",
+    "test:ipc": "node test/ipc.cjs dist/server.cjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.2",
+    "langium": "4.4.0",
+    "langium-cli": "4.4.0",
+    "typir": "0.3.3",
+    "typir-langium": "0.3.3",
+    "vscode-languageclient": "9.0.1",
+    "vscode-languageserver": "10.1.2"
+  },
+  "dependencies": {
+    "vscode-languageserver-protocol": "3.18.4",
+    "vscode-languageserver-types": "3.18.4"
+  }
+}

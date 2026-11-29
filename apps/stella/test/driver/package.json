@@ -1,0 +1,1 @@
+{"name":"stella-host-acceptance","publisher":"local","version":"0.0.1","engines":{"vscode":"^1.110.1"},"main":"./driver.cjs"}

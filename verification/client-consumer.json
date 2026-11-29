@@ -1,0 +1,45 @@
+{
+  "scope": "E2 async document command and E4 host lifecycle",
+  "backend": "jsnode",
+  "variants": [
+    {
+      "name": "debug",
+      "optimization": 0,
+      "stage": "complete",
+      "source_sha256": "30aa4d297ac34c5ce7a6744f3b917a44573eab4fb0b97583f199255ee0b1bfa2",
+      "generated_module_sha256": "f99f41b62df3b8851a6474951c1ac7fc0c35a9992ddc80bdb8d91c2ac93ccec2",
+      "node": "passed"
+    },
+    {
+      "name": "release",
+      "optimization": 2,
+      "stage": "complete",
+      "source_sha256": "30aa4d297ac34c5ce7a6744f3b917a44573eab4fb0b97583f199255ee0b1bfa2",
+      "generated_module_sha256": "f3c9b93013baa3f35c0befab0929a15121dd2eadbc0525dd2ae5bee127aba09c",
+      "node": "passed"
+    },
+    {
+      "name": "revised",
+      "optimization": 2,
+      "stage": "complete",
+      "source_sha256": "1fbdeceb1cb600425d8c356be46d5c84b33ac50a80f81bb6c295fbf17d8ba889",
+      "generated_module_sha256": "372e0f7d1e3d1588b73bc121a5c74ad31110a19b54d97f2241535c64c9c9d9a0",
+      "node": "passed"
+    }
+  ],
+  "checkout_head": "source-snapshot-no-git",
+  "checkout_status": "unavailable",
+  "compiler_version": "3.2.9",
+  "compiler_sha256": "ab6e7ab48281bd9351d8f21494f9cd6cc60cf194de51768c427a9fe16d911888",
+  "node_version": "v22.12.0",
+  "source_sha256": {
+    "document-report.kk": "30aa4d297ac34c5ce7a6744f3b917a44573eab4fb0b97583f199255ee0b1bfa2",
+    "package.json": "b7594858faefa17a5c74afc4323fae83b83b68bd885dcae46628fe060fa54b0c",
+    "extension.cjs": "63df1925d78a99df230646e83d4b5e53fd0296bf05cd19b45e0d80bf694af1c9",
+    "host-test.cjs": "e1feaed4acbf8f99f411abb7f3cf3890494341e8d86fc9fe1e92d9b5c0dcfed4",
+    "installed-test.cjs": "bf7b7da24050f240f2c7f65a15cb1dda4296f1d7868bdda35a81ffb2ed8530e2",
+    "run.py": "542ec2a9d2cf7d3c9cac92b49716150d4fb9576064ef5f8bb7e8887ffc2c51d4"
+  },
+  "sdk_archive_sha256": "05e7c10e5e9d9f774caafaef4d9fe4566b23099b02583e79c0f02ee418e5ed4d",
+  "status": "node-passed-host-unchecked"
+}
