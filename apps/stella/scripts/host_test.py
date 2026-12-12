@@ -18,6 +18,20 @@ def invoke(command, env, seconds, log):
     if result.returncode:
         raise RuntimeError(f'Editor returned {result.returncode}. See {log}')
 
+def editor_entrypoints(editor, windows):
+    if not windows:
+        return editor/'Contents/MacOS/Code', editor/'Contents/Resources/app/out/cli.js'
+    binary = editor/'Code.exe'
+    cli = editor/'resources/app/out/cli.js'
+    if cli.is_file():
+        return binary, cli
+    # Current Windows archives place the app resources below a commit directory.
+    candidates = [candidate for candidate in editor.glob('*/resources/app/out/cli.js') if candidate.is_file()]
+    if len(candidates) == 1:
+        return binary, candidates[0]
+    return binary, cli
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--app', type=Path, required=True)
@@ -31,8 +45,7 @@ if __name__ == '__main__':
     vsix = args.vsix.resolve(strict=True)
     editor = args.app.resolve(strict=True)
     windows = os.name == 'nt'
-    binary = editor / ('Code.exe' if windows else 'Contents/MacOS/Code')
-    cli = editor / ('resources/app/out/cli.js' if windows else 'Contents/Resources/app/out/cli.js')
+    binary, cli = editor_entrypoints(editor, windows)
     if not binary.is_file() or not cli.is_file():
         parser.error('Pass the extracted VS Code folder on Windows or the .app on macOS')
     # Keep paths below Darwin's Unix-domain socket length limit.

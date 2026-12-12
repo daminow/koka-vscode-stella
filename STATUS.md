@@ -8,4 +8,4 @@
 
 ## Проверки платформ
 
-Stella прошла семь установочных профилей на macOS arm64. Результаты Windows фиксируются отдельно. GitHub Actions блокировал запуск заданий из-за биллинга. [Запуск Windows](https://github.com/daminow/koka-vscode-stella/actions/runs/48990959952)
+Stella прошла семь установочных профилей на macOS arm64. В тестовом сценарии Windows исправлен поиск CLI в архивах VS Code с каталогом версии. Для подтверждения Windows нужны результаты установки VSIX. GitHub Actions блокировал запуск заданий из-за биллинга. [Запуск Windows](https://github.com/daminow/koka-vscode-stella/actions/runs/48990959952)
