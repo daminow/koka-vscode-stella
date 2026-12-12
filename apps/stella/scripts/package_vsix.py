@@ -18,7 +18,7 @@ FILES = ["dist/extension.cjs", "dist/server.cjs", "dist/reference-0.1.3.cjs", "d
 def xml(element):
     return ET.tostring(element, encoding="utf-8", xml_declaration=True)
 
-def manifests(manifest=META):
+def manifests(manifest=META, extra_types=None):
     vsix = ET.Element("PackageManifest", Version="2.0.0", xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011")
     meta = ET.SubElement(vsix, "Metadata")
     ET.SubElement(meta, "Identity", Id=manifest["name"], Version=manifest["version"], Language="en-US", Publisher=manifest["publisher"])
@@ -34,7 +34,7 @@ def manifests(manifest=META):
         ET.SubElement(assets, "Asset", Type=kind, Path="extension/" + name, Addressable="true")
     types = ET.Element("Types", xmlns="http://schemas.openxmlformats.org/package/2006/content-types")
     for suffix, mime in {"vsixmanifest":"text/xml", "json":"application/json", "cjs":"text/javascript",
-                         "mjs":"text/javascript", "md":"text/markdown", "txt":"text/plain", "stella":"text/plain"}.items():
+                         "mjs":"text/javascript", "md":"text/markdown", "txt":"text/plain", "stella":"text/plain", **(extra_types or {})}.items():
         ET.SubElement(types, "Default", Extension=suffix, ContentType=mime)
     return {"extension.vsixmanifest":xml(vsix), "[Content_Types].xml":xml(types)}
 

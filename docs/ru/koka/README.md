@@ -10,3 +10,7 @@
 В [справочнике клиентского SDK](../../../packages/vscode-sdk/README.md) ищи работу со снимками документа, асинхронными операциями и регистрацией команд. Для серверной части начни с [примера hover по LSP](../../../examples/server-consumer/README.md).
 
 Когда освоишь команду, попробуй [Terms](../../../examples/terms/README.md). Это небольшой второй язык с hover, F12 и сообщением об использовании необъявленного слова. Найди правила в [model.kk](../../../examples/terms/model.kk), измени текст сообщения и повтори запуск.
+
+## Разобрать эффекты в редакторе
+
+[Koka Learning](https://github.com/daminow/koka-vscode-stella/releases/tag/koka-learning-v0.1.0) добавляет команду **Explain Type and Effects** к официальному расширению Koka. С ней можно сравнить обычную функцию, функцию с `console` и пользовательский эффект `ask` в одном упражнении. [Пошаговое упражнение](../../../apps/koka-learning/README.md)
