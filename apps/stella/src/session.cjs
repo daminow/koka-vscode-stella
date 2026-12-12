@@ -60,6 +60,13 @@ function clientOptions(folder, scope, signal) {
         if (Array.isArray(result)) return result.filter(allowed);
         return allowed(result) ? result : undefined;
       },
+      async provideReferences(document, position, context, token, next) {
+        if (!isSupported(document)) return undefined;
+        const version = document.version;
+        const result = await next(document, position, context, token);
+        if (!isSupported(document) || token.isCancellationRequested || document.version !== version) return undefined;
+        return result?.filter(entry => entry.uri.toString() === document.uri.toString());
+      },
       workspace: {
         didChangeWorkspaceFolders: async () => {},
       },
@@ -78,11 +85,17 @@ function createSessionManager(serverPath, onState, recoveryDelay) {
     const client = new LanguageClient('stellaKoka', 'Stella', async () => {
       if (owner.signal.aborted) throw new HostError('SERVER_STOPPED', 'The Stella server was stopped.');
       const env = {ELECTRON_RUN_AS_NODE: '1', STELLA_WORKSPACE_ROOT: scope.root};
+      if (process.platform === 'win32') {
+        env.SystemRoot = process.env.SystemRoot;
+        env.TEMP = process.env.TEMP;
+        env.TMP = process.env.TMP;
+      }
       if (vscode.workspace.getConfiguration('stellaKoka').get('definitionEngine') === 'reference-0.1.3') {
         env.STELLA_DEFINITIONS = 'reference-0.1.3';
       }
       child = fork(serverPath, ['--node-ipc'], {
         cwd: scope.root,
+        windowsHide: true,
         env,
         execArgv: [],
         stdio: ['ignore', 'ignore', 'ignore', 'ipc'],

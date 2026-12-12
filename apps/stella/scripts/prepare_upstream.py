@@ -31,12 +31,13 @@ def prepare(archive):
             source = tar.extractfile(item).read()
             if str(relative) == 'src/language/stella-module.ts':
                 # The upstream module only installs core services. Add the editor's
-                # standard definition provider to the existing Stella scope resolver.
+                # definition and reference providers to the Stella scope resolver.
                 anchor = b'    lsp: {\n'
                 if source.count(anchor) != 1:
                     raise ValueError('Unknown Stella service declaration')
-                source = (b'import { DefaultDefinitionProvider } from "langium/lsp";\n' +
-                          source.replace(anchor, anchor + b'      DefinitionProvider: s => new DefaultDefinitionProvider(s),\n'))
+                source = (b'import { DefaultDefinitionProvider, DefaultReferencesProvider } from "langium/lsp";\n' +
+                          source.replace(anchor, anchor + b'      DefinitionProvider: s => new DefaultDefinitionProvider(s),\n'
+                                         b'      ReferencesProvider: s => new DefaultReferencesProvider(s),\n'))
             dest.write_bytes(source)
 
 

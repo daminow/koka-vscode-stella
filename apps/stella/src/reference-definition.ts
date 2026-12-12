@@ -1,5 +1,7 @@
 import { fork } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
+import { URI } from 'langium';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -34,12 +36,13 @@ export async function referenceDefinition(
   active++;
   let directory: string | undefined;
   let child: ReturnType<typeof fork> | undefined;
+  let closed: Promise<void> | undefined;
   let connection: ReturnType<typeof createMessageConnection> | undefined;
   let timer: NodeJS.Timeout | undefined;
   let cancelListener: { dispose(): void } | undefined;
   const clean = () => {
     if (child?.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
-    if (directory) rmSync(directory, { recursive: true, force: true });
+    if (directory && process.platform !== 'win32') rmSync(directory, { recursive: true, force: true });
   };
   process.once('exit', clean);
   try {
@@ -47,14 +50,17 @@ export async function referenceDefinition(
     const file = join(directory, 'definition.stella');
     // Only the empty placeholder lives on disk. Send the snapshot over IPC.
     writeFileSync(file, '', { flag: 'wx' });
-    const mirror = pathToFileURL(file).href;
+    const mirror = URI.file(file).toString();
     const rootUri = pathToFileURL(directory).href;
     child = fork(join(__dirname, 'reference-0.1.3.cjs'), ['--node-ipc'], {
       cwd: directory,
-      env: { ELECTRON_RUN_AS_NODE: '1' },
+      env: { ELECTRON_RUN_AS_NODE: '1',
+        ...(process.platform === 'win32' ? { SystemRoot: process.env.SystemRoot } : {}) },
+      windowsHide: true,
       stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
       execArgv: ['--max-old-space-size=128'],
     });
+    closed = new Promise(resolve => child!.once('close', resolve));
     const peer = createMessageConnection(new IPCMessageReader(child), new IPCMessageWriter(child));
     connection = peer;
     const abort = new Promise<never>((_, reject) => {
@@ -97,6 +103,10 @@ export async function referenceDefinition(
     cancelListener?.dispose();
     connection?.dispose();
     process.off('exit', clean);
-    try { clean(); } finally { active--; }
+    try {
+      if (child?.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+      await closed;
+      if (directory) await rm(directory, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
+    } finally { active--; }
   }
 }

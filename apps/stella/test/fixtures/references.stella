@@ -1,0 +1,5 @@
+language core;
+// value belongs to the nearest enclosing function.
+fn first(value : Nat) -> Nat { return succ(value) }
+fn second(value : Nat) -> Nat { return first(value) }
+fn unused(other : Nat) -> Nat { return 0 }

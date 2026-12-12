@@ -1,6 +1,6 @@
 'use strict';
 const {fork} = require('node:child_process');
-const {pathToFileURL} = require('node:url');
+const {fileURLToPath, pathToFileURL} = require('node:url');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -102,6 +102,40 @@ async function probe(modulePath, legacy = false, referenceDefinitions = false) {
       const problem = result.diagnostics['wrong-type'].find(d => /Bool/.test(d.message) && /Nat/.test(d.message));
       assert.deepEqual(problem?.range, {start: {line: 1, character: 37}, end: {line: 1, character: 41}});
       assert.deepEqual(result.diagnostics.identity, []); assert.deepEqual(result.diagnostics.boolean, []);
+      const referenceText = fs.readFileSync(path.join(__dirname, 'fixtures/references.stella'), 'utf8');
+      const referencePath = path.join(root, 'references with spaces.stella');
+      fs.writeFileSync(referencePath, referenceText);
+      const references = {uri: pathToFileURL(referencePath).href, languageId: 'stella', version: 1, text: referenceText};
+      assert.equal(init.capabilities.referencesProvider, true);
+      const refs = (line, character, includeDeclaration = false) => request('textDocument/references', {
+        ...position(references, line, character), context: {includeDeclaration},
+      });
+      const ranges = entries => entries.map(location => {
+        assert.equal(path.relative(referencePath, fileURLToPath(location.uri)), '');
+        return [location.range.start.line, location.range.start.character, location.range.end.character];
+      }).sort(([lineA, columnA], [lineB, columnB]) => lineA - lineB || columnA - columnB);
+      assert.deepEqual(await refs(2, 10), []);
+      notify('textDocument/didOpen', {textDocument: references});
+      const line = referenceText.split(/\r?\n/)[2];
+      const declaration = line.indexOf('value');
+      const use = line.lastIndexOf('value');
+      for (let i = 0; i < 80 && !diagnostics.has(references.uri); i++) await delay(50);
+      assert.deepEqual(ranges(await refs(2, declaration)), [[2, use, use + 5]]);
+      assert.deepEqual(ranges(await refs(2, use, true)), [[2, declaration, declaration + 5], [2, use, use + 5]]);
+      assert.deepEqual(await refs(4, 10), []);
+      assert.deepEqual(await refs(2, 999), []);
+      assert.deepEqual(await request('textDocument/references', {
+        ...position({uri: pathToFileURL(path.resolve(__dirname, 'fixtures/references.stella')).href}, 2, declaration),
+        context: {includeDeclaration: true},
+      }), []);
+      const updatedLine = line.replaceAll('value', 'updated');
+      notify('textDocument/didChange', {textDocument: {uri: references.uri, version: 2},
+        contentChanges: [{text: referenceText.replace(line, updatedLine)}]});
+      assert.deepEqual(ranges(await refs(2, declaration)), [[2, updatedLine.lastIndexOf('updated'), updatedLine.lastIndexOf('updated') + 7]]);
+      notify('textDocument/didClose', {textDocument: {uri: references.uri}});
+      assert.deepEqual(await refs(2, declaration), []);
+      result.symbolReferenceChecks = ['declaration-toggle', 'separate-bindings', 'unused', 'invalid-position',
+        'outside-workspace', 'unsaved-edit', 'closed'];
       const doc = docs.identity;
       const params = {schema: 1, uri: doc.uri, version: 1, digest: digest(doc.text)};
       const snapshot = await current(params);

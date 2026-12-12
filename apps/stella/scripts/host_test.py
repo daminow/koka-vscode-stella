@@ -1,4 +1,4 @@
-"""Install a released VSIX into an isolated macOS profile and run its host tests."""
+"""Install a released VSIX into an isolated VS Code profile and run its host tests."""
 import argparse
 import hashlib
 import json
@@ -29,15 +29,20 @@ if __name__ == '__main__':
     engine.add_argument('--reference-definitions', action='store_true', help='Use the installed reference definition engine')
     args = parser.parse_args()
     vsix = args.vsix.resolve(strict=True)
-    editor = args.app.resolve(strict=True) / 'Contents'
-    binary = editor / 'MacOS/Code'
-    cli = editor / 'Resources/app/out/cli.js'
+    editor = args.app.resolve(strict=True)
+    windows = os.name == 'nt'
+    binary = editor / ('Code.exe' if windows else 'Contents/MacOS/Code')
+    cli = editor / ('resources/app/out/cli.js' if windows else 'Contents/Resources/app/out/cli.js')
+    if not binary.is_file() or not cli.is_file():
+        parser.error('Pass the extracted VS Code folder on Windows or the .app on macOS')
     # Keep paths below Darwin's Unix-domain socket length limit.
-    work = Path(tempfile.mkdtemp(prefix='st-host-', dir='/tmp'))
+    work = Path(tempfile.mkdtemp(prefix='st-host-', dir=None if windows else '/tmp'))
     profile = work / 'p'
     workspace = work / 'w'
     workspace.mkdir()
-    shutil.copyfile(ROOT / 'test/fixtures/identity.stella', workspace / 'identity.stella')
+    for fixture in ('identity.stella', 'references.stella'):
+        source = (ROOT / 'test/fixtures' / fixture).read_bytes()
+        (workspace / fixture).write_bytes(source.replace(b'\r\n', b'\n'))
     if args.restricted:
         (workspace / 'restricted').touch()
     if args.reference_definitions:
@@ -49,7 +54,10 @@ if __name__ == '__main__':
                                    'editor.inlineSuggest.enabled':False, 'workbench.startupEditor':'none',
                                    'stellaKoka.definitionEngine': 'reference-0.1.3' if args.reference_definitions else 'bundled'}))
     base = [f'--user-data-dir={profile}', f'--extensions-dir={work / "ext"}']
-    env = {key:value for key,value in os.environ.items() if key in ('HOME','USER','PATH','TMPDIR','LANG','SHELL','LOGNAME','LC_ALL')}
+    allowed = {'HOME', 'USER', 'PATH', 'TMPDIR', 'LANG', 'SHELL', 'LOGNAME', 'LC_ALL'}
+    if windows:
+        allowed.update({'SYSTEMROOT', 'WINDIR', 'COMSPEC', 'USERPROFILE', 'LOCALAPPDATA', 'APPDATA', 'TEMP', 'TMP'})
+    env = {key: value for key, value in os.environ.items() if key.upper() in allowed}
     log = work / 'editor.log'
     try:
         invoke([binary, cli, *base, '--install-extension', vsix, '--force'], {**env,'ELECTRON_RUN_AS_NODE':'1'}, 55, log)
@@ -66,7 +74,7 @@ if __name__ == '__main__':
                 *([] if args.restricted else ['--disable-workspace-trust']),
                 f'--extensionDevelopmentPath={ROOT / "test/driver"}',
                 f'--extensionTestsPath={ROOT / "test/driver/host.cjs"}', workspace], env, 110, log)
-        result = json.loads((workspace/'result.json').read_text())
+        result = json.loads((workspace/'result.json').read_text(encoding='utf-8'))
         if result.get('error') or not result.get('checks'):
             raise ValueError(result)
         result['vsixSha256'] = hashlib.sha256(vsix.read_bytes()).hexdigest()
@@ -76,7 +84,10 @@ if __name__ == '__main__':
         args.report.write_text(json.dumps(result, indent=2) + '\n')
         print(json.dumps(result))
     except Exception:
-        if (workspace/'result.json').exists(): print((workspace/'result.json').read_text())
+        if (workspace/'result.json').exists():
+            print((workspace/'result.json').read_text(encoding='utf-8'))
+        if log.exists():
+            print(log.read_text(encoding='utf-8', errors='replace')[-6000:])
         print('Diagnostic directory:', work)
         raise
     else:

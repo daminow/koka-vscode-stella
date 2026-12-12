@@ -53,9 +53,18 @@ exports.run = async () => {
     await vscode.commands.executeCommand('workbench.action.files.revert');
     assert.equal(doc.getText(), beforeSnippet);
     passed('stella-snippet');
-    const suffix = '/' + path.basename(path.dirname(root.fsPath)) + '/ext/';
-    const serverCount = () => execFileSync('/bin/ps', ['-axo', 'command='], {encoding: 'utf8'})
-      .split('\n').filter(line => line.includes(suffix) && line.includes('/dist/server.cjs')).length;
+    const relativeServer = path.join(path.basename(path.dirname(installation)), 'ext',
+      path.basename(extension.extensionPath), 'dist', 'server.cjs');
+    const serverCount = () => {
+      const windows = process.platform === 'win32';
+      const commands = windows
+        ? JSON.parse(execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
+          'Get-CimInstance Win32_Process | Where-Object Name -eq Code.exe | ForEach-Object CommandLine | ConvertTo-Json -Compress'],
+        {encoding: 'utf8', windowsHide: true}).trim() || '[]')
+        : execFileSync('/bin/ps', ['-axo', 'command='], {encoding: 'utf8'}).split('\n');
+      const normalize = value => windows ? value.replaceAll('\\', '/').toLowerCase() : value;
+      return [commands].flat().filter(line => typeof line === 'string' && normalize(line).includes('/' + normalize(relativeServer))).length;
+    };
     const api = await extension.activate();
     if (fs.existsSync(path.join(root.fsPath, 'restricted'))) {
       assert.equal(vscode.workspace.isTrusted, false);
@@ -95,6 +104,30 @@ exports.run = async () => {
       await vscode.commands.executeCommand('workbench.action.files.revert');
       return;
     }
+    const referencesUri = vscode.Uri.joinPath(root, 'references.stella');
+    const referenceDoc = await vscode.workspace.openTextDocument(referencesUri);
+    const referenceEditor = await vscode.window.showTextDocument(referenceDoc);
+    const references = (line, character) => vscode.commands.executeCommand('vscode.executeReferenceProvider',
+      referencesUri, new vscode.Position(line, character));
+    const sameRanges = (results, expected) => {
+      if (!Array.isArray(results) || results.length !== expected.length) return false;
+      assert.ok(results.every(item => item.uri.toString() === referencesUri.toString()));
+      return JSON.stringify(results.map(item => [item.range.start.line, item.range.start.character,
+        referenceDoc.getText(item.range)]).sort(([lineA, columnA], [lineB, columnB]) => lineA - lineB || columnA - columnB)) === JSON.stringify(expected);
+    };
+    const sourceLine = referenceDoc.lineAt(2);
+    const declarationColumn = sourceLine.text.indexOf('value');
+    const usageColumn = sourceLine.text.lastIndexOf('value');
+    await until('references on the right binding', async () => sameRanges(await references(2, usageColumn),
+      [[2, declarationColumn, 'value'], [2, usageColumn, 'value']]));
+    assert.ok(await referenceEditor.edit(edit => edit.replace(sourceLine.range, sourceLine.text.replaceAll('value', 'updated'))));
+    await until('references on unsaved text', async () => sameRanges(await references(2, declarationColumn),
+      [[2, declarationColumn, 'updated'], [2, usageColumn + 2, 'updated']]));
+    assert.ok(referenceDoc.isDirty && !fs.readFileSync(referencesUri.fsPath, 'utf8').includes('updated'));
+    await vscode.commands.executeCommand('workbench.action.files.revert');
+    await vscode.window.showTextDocument(doc);
+    passed('symbol-references');
+    passed('symbol-references-unsaved');
     await until('Nat hover', async () => /\bNat\b/.test(await hover(1, a.split('\n')[1].lastIndexOf('n'))));
     const first = await until('first syntax tree', () => api.refresh());
     assert.equal(first.digest, hash(a));

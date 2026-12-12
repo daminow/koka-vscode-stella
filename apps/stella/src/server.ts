@@ -68,6 +68,28 @@ if (process.env.STELLA_DEFINITIONS === 'reference-0.1.3') {
     return result;
   });
 }
+// Stella treats each file as a separate program. Keep reference results tied
+// to the open snapshot that supplied the position.
+const registerReferences = connection.onReferences.bind(connection);
+connection.onReferences = handler => registerReferences(async (params, cancel, progress, partial) => {
+  const uri = params.textDocument?.uri;
+  if (typeof uri !== 'string' || !scope.contains(uri)) return [];
+  const documents = shared.workspace.TextDocuments;
+  const document = documents.get(uri);
+  if (!document) return [];
+  const version = document.version;
+  const position = params.position;
+  if (!position || !Number.isSafeInteger(position.line) || !Number.isSafeInteger(position.character)) return [];
+  const actual = document.positionAt(document.offsetAt(position));
+  if (actual.line !== position.line || actual.character !== position.character) return [];
+  const locations = await handler(params, cancel, progress, partial);
+  if (cancel.isCancellationRequested) throw new ResponseError(LSPErrorCodes.RequestCancelled, 'Cancelled');
+  if (documents.get(uri) !== document || document.version !== version) throw modified();
+  const normalized = URI.parse(uri).toString();
+  return Array.isArray(locations) ? locations.filter(location =>
+    location.uri === normalized && scope.contains(location.uri)) : locations;
+});
+
 const limits = {inputBytes: 1024 * 1024, outputBytes: 2 * 1024 * 1024, nodes: 10000, depth: 128};
 const parserNestingLimit = 64;
 const activeTrees = new Set<string>();
