@@ -8,9 +8,9 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
 META = json.loads((ROOT / "package.json").read_text())
-FILES = ["dist/extension.cjs", "dist/server.cjs", "dist/build.json",
+FILES = ["dist/extension.cjs", "dist/server.cjs", "dist/reference-0.1.3.cjs", "dist/build.json",
          "assets/stella.tmLanguage.json", "assets/snippets.json", "assets/language-configuration.json",
-         "assets/Stella-LICENSE.txt", "assets/ThirdPartyNotices.txt", "README.md"]
+         "assets/Stella-LICENSE.txt", "assets/Reference-Stella-LICENSE.txt", "assets/ThirdPartyNotices.txt", "README.md"]
 
 def xml(element):
     return ET.tostring(element, encoding="utf-8", xml_declaration=True)

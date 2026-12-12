@@ -1,6 +1,6 @@
 {
-  "version": "1.148.0",
-  "node": "24.22.1",
+  "version": "1.150.0",
+  "node": "24.22.3",
   "platform": "darwin",
   "architecture": "arm64",
   "trusted": true,
@@ -16,9 +16,9 @@
     "unsaved-restart",
     "utf16-tree-selection"
   ],
-  "serverSha256": "bfad9b9836a352fb87a9cd8325e66d1eeaa9ebb995ae1444a9cc8e2ca6d41390",
+  "serverSha256": "2288e844d668f7885d4cac04f3081814188589872c16f4151fc25c52e11b9f32",
   "sdkSha256": "05e7c10e5e9d9f774caafaef4d9fe4566b23099b02583e79c0f02ee418e5ed4d",
   "diskDigest": "afda90eae1664294978f92dbefc9f4267061d690c8ecc2857b0b26a301a54724",
   "bufferDigest": "932e11b483e62edd149432aaad6e827d53138b1830f2aa972e1dec2859a72f95",
-  "vsixSha256": "f00ba4edfb6dcab794eff953a9d02b448cfdd746db5b41837acc38c893f14a17"
+  "vsixSha256": "fe2e80a9848932d609754ddc371fcec29ecbb03f27d36c703fa652001c5f760f"
 }

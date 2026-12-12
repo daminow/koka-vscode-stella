@@ -4,6 +4,10 @@ Install the Stella VSIX with **Extensions → … → Install from VSIX**. Open 
 
 The grammar and snippets work in restricted mode. Semantic features require a trusted local desktop workspace. The coverage follows the bundled Stella implementation. The server checks the version and content digest of the active document before returning a tree. A change invalidates previous selections. Use **Stella: Refresh Syntax Tree** to request the current version.
 
+## Use the historical definition server
+
+Set **Stella › Definition Engine** to `reference-0.1.3` in User Settings and run **Stella: Restart Language Server**. F12 in an open Stella document uses the original Stella 0.1.3 binary shipped in the VSIX. The bundled analyzer provides type hover, type diagnostics, and the syntax tree. The reference request receives the current buffer, including unsaved edits, in a short-lived process with a private temporary directory.
+
 ## Build
 
 Use Koka 3.2.9, a build Node satisfying the locked packages' engines, and the distributed `@koka-vscode/sdk` archive. In this directory run:

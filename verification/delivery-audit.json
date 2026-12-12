@@ -1,8 +1,8 @@
 {
   "status": "passed",
-  "checkedTextItems": 381,
+  "checkedTextItems": 444,
   "packageSha256": {
-    "stella-koka-0.1.0.vsix": "f00ba4edfb6dcab794eff953a9d02b448cfdd746db5b41837acc38c893f14a17",
+    "stella-koka-0.1.1.vsix": "fe2e80a9848932d609754ddc371fcec29ecbb03f27d36c703fa652001c5f760f",
     "koka-vscode-sdk-0.1.0.tgz": "05e7c10e5e9d9f774caafaef4d9fe4566b23099b02583e79c0f02ee418e5ed4d",
     "stella-server-sdk-0.1.0.tar.gz": "14b9038e62571df6e6488bee9245fdd870652fda42386c8160520bd86e11b44b"
   },

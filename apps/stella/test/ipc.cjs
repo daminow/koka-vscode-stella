@@ -9,7 +9,7 @@ const {createHash} = require('node:crypto');
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 const digest = text => createHash('sha256').update(text, 'utf8').digest('hex');
 
-async function probe(modulePath, legacy = false) {
+async function probe(modulePath, legacy = false, referenceDefinitions = false) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'stella-ipc-'));
   const docs = {};
   for (const name of ['identity', 'boolean', 'wrong-type']) {
@@ -19,7 +19,9 @@ async function probe(modulePath, legacy = false) {
     docs[name] = {uri: pathToFileURL(path.join(root, file)).href, text, languageId: 'stella', version: 1};
   }
   const child = fork(path.resolve(modulePath), ['--node-ipc'], {
-    cwd: root, env: {STELLA_WORKSPACE_ROOT: root}, execArgv: [], stdio: ['ignore', 'ignore', 'pipe', 'ipc'],
+    cwd: root, env: {STELLA_WORKSPACE_ROOT: root,
+      ...(referenceDefinitions ? {STELLA_DEFINITIONS: 'reference-0.1.3'} : {})},
+    execArgv: [], stdio: ['ignore', 'ignore', 'pipe', 'ipc'],
   });
   const pending = new Map();
   const diagnostics = new Map();
@@ -85,6 +87,15 @@ async function probe(modulePath, legacy = false) {
         [name, diagnostics.get(doc.uri).map(d => ({message:d.message, range:d.range}))])),
       capabilities: {hover: !!init.capabilities.hoverProvider, definition: !!init.capabilities.definitionProvider},
     };
+    if (referenceDefinitions) {
+      const location = position(docs.identity, 2, 35);
+      const burst = await Promise.allSettled(Array.from({length: 3}, () => request('textDocument/definition', location)));
+      assert.equal(burst.filter(item => item.status === 'fulfilled' && item.value?.length).length, 2);
+      assert.equal(burst.filter(item => item.status === 'rejected' && item.reason.code === -32001).length, 1);
+      const outside = pathToFileURL(path.resolve(__dirname, 'fixtures/identity.stella')).href;
+      assert.equal(await request('textDocument/definition', {...location, textDocument: {uri: outside}}), null);
+      result.referenceChecks = ['bounded-concurrency', 'outside-workspace-refused'];
+    }
     if (!legacy) {
       assert.equal(hoverNat?.value, 'Nat');
       assert.equal(hoverBool?.value, 'Bool');
@@ -149,7 +160,8 @@ async function probe(modulePath, legacy = false) {
   }
 }
 if (require.main === module) {
-  probe(process.argv[2], process.argv.includes('--legacy')).then(result => console.log(JSON.stringify(result, null, 2)))
+  probe(process.argv[2], process.argv.includes('--legacy'), process.argv.includes('--reference-definitions'))
+    .then(result => console.log(JSON.stringify(result, null, 2)))
     .catch(error => { console.error(error); process.exitCode = 1; });
 }
 module.exports = {probe};

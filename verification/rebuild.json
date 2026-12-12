@@ -3,12 +3,14 @@
   "profile": "macOS arm64, Koka 3.2.9 jsnode, offline pinned npm dependencies",
   "node": "v22.22.3",
   "npmInstall": "npm ci --ignore-scripts --offline --no-audit --no-fund: passed through installed guard",
-  "sourceBuild": "npm run build with packaged SDK and pinned Stella input: passed",
+  "sourceBuild": "npm run build with packaged SDK and pinned Stella source and reference binary: passed",
   "packagedLsp": "npm run test:ipc: passed",
-  "rebuildVsixSha256": "f00ba4edfb6dcab794eff953a9d02b448cfdd746db5b41837acc38c893f14a17",
-  "acceptedVsixSha256": "f00ba4edfb6dcab794eff953a9d02b448cfdd746db5b41837acc38c893f14a17",
+  "rebuildVsixSha256": "fe2e80a9848932d609754ddc371fcec29ecbb03f27d36c703fa652001c5f760f",
+  "acceptedVsixSha256": "fe2e80a9848932d609754ddc371fcec29ecbb03f27d36c703fa652001c5f760f",
   "exactBinaryMatch": true,
   "clientSdkSha256": "05e7c10e5e9d9f774caafaef4d9fe4566b23099b02583e79c0f02ee418e5ed4d",
   "stellaSourceInputSha256": "6b8d57d3e3ff187cea0d062e32738bd51a8c64aea03beb6a3341af6a2612681f",
-  "lockfileSha256": "ef7e81b890a40476bf46c6c050145f92f62847960b173376d73838965762bfdc"
+  "lockfileSha256": "e5d4322a522208860bd7b98772efbfac4c2f537e4d54f0dd758716f0e7f280bf",
+  "referenceModeLsp": "node test/ipc.cjs dist/server.cjs --reference-definitions: passed",
+  "referenceVsixInputSha256": "3b76346759933d0bd43facf18a35c5482b3443856eb8e65795b74f0ad595b4a7"
 }

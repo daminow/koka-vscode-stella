@@ -1,6 +1,6 @@
 {
-  "vscode": "1.148.0",
-  "node": "24.22.1",
+  "vscode": "1.150.0",
+  "node": "24.22.3",
   "checks": {
     "initializationAndEnvironment": "passed",
     "workspaceScope": "passed",
@@ -20,26 +20,14 @@
       "responseBytes": 2097152,
       "nodes": 10000,
       "depth": 128,
-      "wideRoundTripMs": 16
+      "wideRoundTripMs": 13
     },
     "editReopenAndCloseBeforeRetry": "passed",
     "baselineDiagnosticConvergence": "passed"
   },
   "status": "passed",
-  "extensionSha256": "a6a1ce42494ee81a562978ac1cee1ab65f07c036c1a7dd34fe09fd2b477ac309",
+  "extensionSha256": "537b7fddf8033ac4f674010fa76c2a5d019ac585cff65dfb74e378d042898ddf",
   "fixtureServerSha256": "982412f36379037912254be0c151872c89eef477be244a99b457fa55de2a9346",
   "sdkSha256": "05e7c10e5e9d9f774caafaef4d9fe4566b23099b02583e79c0f02ee418e5ed4d",
-  "hostExitCode": 0,
-  "timeoutRegression": {
-    "beforeClientSha256": "ed44d4d84bcede865c670176dc8fe62ec5fc0f1f46aac5b02707b8e54d42dfa6",
-    "beforeObserved": "CANCELLED",
-    "afterObserved": "TREE_TIMEOUT"
-  },
-  "harnessSha256": {
-    "lifecycle-host.cjs": "cdbd899a20dc893d078ed31c8bf1c052cb6c73029f120a8e4599a09691419a84",
-    "run-lifecycle.py": "6b87347f476b4bc86c38239bb5b10c322bee8c970b909e07d1a96e1f61d136d6",
-    "navigation-probe.cjs": "ea197f6a0a8ad2b6aff8c8c0473e6949ce10c9f98ab39176c0a680ec942131ef"
-  },
-  "vsixSha256": "f00ba4edfb6dcab794eff953a9d02b448cfdd746db5b41837acc38c893f14a17",
-  "vsixBoundComponent": "extension/dist/extension.cjs"
+  "hostExitCode": 0
 }

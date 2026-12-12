@@ -24,7 +24,8 @@ def require(value, reason):
     if not value:
         raise ValueError(reason)
 
-vsix = release/'stella-koka-0.1.0.vsix'
+manifest = read_json(root/'apps/stella/package.json')
+vsix = release / f"stella-koka-{manifest['version']}.vsix"
 sdk = release/'koka-vscode-sdk-0.1.0.tgz'
 server_sdk = release/'stella-server-sdk-0.1.0.tar.gz'
 sdk_hash = sha(sdk.read_bytes())
@@ -33,6 +34,8 @@ s1_hash = sha(server_sdk.read_bytes())
 with zipfile.ZipFile(vsix) as z:
     require(len(z.namelist()) == len(set(z.namelist())), 'Duplicate VSIX member')
     server = z.read('extension/dist/server.cjs')
+    packed_reference = z.read('extension/dist/reference-0.1.3.cjs')
+    require(z.read('extension/assets/Reference-Stella-LICENSE.txt'), 'Missing reference server license')
     client = z.read('extension/dist/extension.cjs')
     build = json.loads(z.read('extension/dist/build.json'))
     require(build['sdkSha256'] == sdk_hash, 'Incorrect SDK in VSIX')
@@ -45,8 +48,9 @@ editor_checks = {'installed-extension', 'stella-snippet', 'textmate-keyword'}
 language_checks = {'one-server-process', 'definition', 'type-error-range', 'hover-Nat-Bool',
                    'stale-selection-refused', 'unsaved-restart', 'utf16-tree-selection'}
 checks = {}
-for name, expected in [('target','1.148.0'), ('lower','1.110.1'), ('restricted','1.148.0'),
-                       ('lower-restricted','1.110.1'), ('reference','1.148.0')]:
+for name, expected in [('target','1.150.0'), ('lower','1.110.1'), ('restricted','1.150.0'),
+                       ('lower-restricted','1.110.1'), ('reference','1.150.0'),
+                       ('reference-compatible-target','1.150.0'), ('reference-compatible-lower','1.110.1')]:
     data = read_json(release / ('host-' + name + '.json'))
     require(data['vsixSha256'] == vsix_hash and data['sdkSha256'] == sdk_hash and data['version'] == expected, 'Stale host receipt ' + name)
     require(data['platform'] == 'darwin' and data['architecture'] == 'arm64', 'Unexpected host platform ' + name)
@@ -65,6 +69,10 @@ for name, expected in [('target','1.148.0'), ('lower','1.110.1'), ('restricted',
         else:
             require(data['trusted'] is True and language_checks <= observed, 'Missing language checks ' + name)
             require(data['diskDigest'] != data['bufferDigest'], 'Missing buffer identity ' + name)
+            if name.startswith('reference-compatible'):
+                require(data['referenceServerSha256'] == sha(packed_reference)
+                        and {'reference-definitions-with-packaged-types', 'reference-definition-unsaved-restart'} <= observed,
+                        'Missing installed reference mode checks ' + name)
     checks[name] = data['checks']
 
 lifecycle = read_json(root/'outputs/stella-lifecycle-host.json')
@@ -100,16 +108,22 @@ with tempfile.TemporaryDirectory() as temp:
             'Unexpected historical VSIX')
     with zipfile.ZipFile(reference) as archive:
         reference_server = archive.read('extension/out/language/main.cjs')
+    require(reference_server == packed_reference, 'The VSIX contains a different reference server')
     reference_host = read_json(release / 'host-reference.json')
     require(reference_host['referenceVsixSha256'] == reference_hash
             and reference_host['serverSha256'] == sha(reference_server), 'Stale historical host receipt')
-    extracted.write_bytes(reference_server)
+    historical_path = Path(temp)/'reference-0.1.3.cjs'
+    historical_path.write_bytes(reference_server)
+    compatible = json.loads(subprocess.check_output(
+        ['node', str(ipc_test), str(extracted), '--reference-definitions'], timeout=70))
+    require(set(compatible['referenceChecks']) == {'bounded-concurrency', 'outside-workspace-refused'},
+            'Missing reference server IPC checks')
     historical = json.loads(subprocess.check_output(
-        ['node', str(ipc_test), str(extracted), '--legacy'], timeout=70))
+        ['node', str(ipc_test), str(historical_path), '--legacy'], timeout=70))
     require(historical['hoverNat'] is None and historical['hoverBool'] is None
             and historical['diagnostics']['wrong-type'] == [], 'Historical compatibility observations changed')
 result = {'stellaVsix':vsix_hash, 'client':sha(client), 'server':sha(server), 'sdk':sdk_hash, 'serverSdk':s1_hash,
-          'hosts':checks, 'packagedServer':ipc,
+          'hosts':checks, 'packagedServer':ipc, 'referenceDefinitionsWithPackagedTypes':compatible,
           'historicalReference': {'vsixSha256': reference_hash, 'serverSha256': sha(reference_server),
                                   'typeAcceptance': 'unmet', 'ipc': historical}}
 (release/'acceptance.json').write_text(json.dumps(result,indent=2)+'\n')

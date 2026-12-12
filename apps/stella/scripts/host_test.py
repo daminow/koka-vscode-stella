@@ -24,7 +24,9 @@ if __name__ == '__main__':
     parser.add_argument('--vsix', type=Path, required=True)
     parser.add_argument('--report', type=Path, required=True)
     parser.add_argument('--restricted', action='store_true')
-    parser.add_argument('--reference-vsix', type=Path, help='Run the client compatibility check with the known reference server')
+    engine = parser.add_mutually_exclusive_group()
+    engine.add_argument('--reference-vsix', type=Path, help='Run the control with the original server alone')
+    engine.add_argument('--reference-definitions', action='store_true', help='Use the installed reference definition engine')
     args = parser.parse_args()
     vsix = args.vsix.resolve(strict=True)
     editor = args.app.resolve(strict=True) / 'Contents'
@@ -38,11 +40,14 @@ if __name__ == '__main__':
     shutil.copyfile(ROOT / 'test/fixtures/identity.stella', workspace / 'identity.stella')
     if args.restricted:
         (workspace / 'restricted').touch()
+    if args.reference_definitions:
+        (workspace / 'reference-definitions').touch()
     settings = profile / 'User/settings.json'
     settings.parent.mkdir(parents=True)
     settings.write_text(json.dumps({'security.workspace.trust.startupPrompt':'never', 'extensions.autoUpdate':False,
                                    'extensions.autoCheckUpdates':False, 'update.mode':'none', 'telemetry.telemetryLevel':'off',
-                                   'editor.inlineSuggest.enabled':False, 'workbench.startupEditor':'none'}))
+                                   'editor.inlineSuggest.enabled':False, 'workbench.startupEditor':'none',
+                                   'stellaKoka.definitionEngine': 'reference-0.1.3' if args.reference_definitions else 'bundled'}))
     base = [f'--user-data-dir={profile}', f'--extensions-dir={work / "ext"}']
     env = {key:value for key,value in os.environ.items() if key in ('HOME','USER','PATH','TMPDIR','LANG','SHELL','LOGNAME','LC_ALL')}
     log = work / 'editor.log'

@@ -10,8 +10,9 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 RELEASE = ROOT / 'outputs/release'
 ACCEPTED = json.loads((RELEASE / 'acceptance.json').read_text())
+VERSION = json.loads((ROOT / 'apps/stella/package.json').read_text())['version']
 PACKAGES = {
-    'stella-koka-0.1.0.vsix': ACCEPTED['stellaVsix'],
+    f'stella-koka-{VERSION}.vsix': ACCEPTED['stellaVsix'],
     'koka-vscode-sdk-0.1.0.tgz': ACCEPTED['sdk'],
     'stella-server-sdk-0.1.0.tar.gz': ACCEPTED['serverSdk'],
 }

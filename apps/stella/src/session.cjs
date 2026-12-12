@@ -77,9 +77,13 @@ function createSessionManager(serverPath, onState, recoveryDelay) {
     let exited;
     const client = new LanguageClient('stellaKoka', 'Stella', async () => {
       if (owner.signal.aborted) throw new HostError('SERVER_STOPPED', 'The Stella server was stopped.');
+      const env = {ELECTRON_RUN_AS_NODE: '1', STELLA_WORKSPACE_ROOT: scope.root};
+      if (vscode.workspace.getConfiguration('stellaKoka').get('definitionEngine') === 'reference-0.1.3') {
+        env.STELLA_DEFINITIONS = 'reference-0.1.3';
+      }
       child = fork(serverPath, ['--node-ipc'], {
         cwd: scope.root,
-        env: {ELECTRON_RUN_AS_NODE: '1', STELLA_WORKSPACE_ROOT: scope.root},
+        env,
         execArgv: [],
         stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
       });

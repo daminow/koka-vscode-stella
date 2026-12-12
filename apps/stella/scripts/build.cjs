@@ -72,6 +72,7 @@ async function build(stage) {
   run(path.join(root, 'node_modules', '.bin', 'langium'), ['generate', '--mode=production'], upstream);
   fs.mkdirSync(assets, {recursive: true});
   fs.mkdirSync(output, {recursive: true});
+  run('python3', [path.join(__dirname, 'prepare_reference.py'), output, assets]);
   for (const [src, dest] of [
     ['syntaxes/stella.tmLanguage.json', 'stella.tmLanguage.json'],
     ['snippets/snippets.json', 'snippets.json'],

@@ -72,6 +72,13 @@ exports.run = async () => {
         doc.getText(r.targetSelectionRange ?? r.range) === 'identity');
     });
     assert.ok(definition); passed('definition');
+    const referenceDefinitions = fs.existsSync(path.join(root.fsPath, 'reference-definitions'));
+    if (referenceDefinitions) {
+      assert.equal(vscode.workspace.getConfiguration('stellaKoka').get('definitionEngine'), 'reference-0.1.3');
+      report.referenceServerSha256 = hash(fs.readFileSync(path.join(extension.extensionPath, 'dist/reference-0.1.3.cjs')));
+      assert.equal(serverCount(), 1);
+      passed('reference-definitions-with-packaged-types');
+    }
     const hover = async (line, char) => {
       const result = await vscode.commands.executeCommand('vscode.executeHoverProvider', uri, new vscode.Position(line, char));
       return result?.flatMap(r => r.contents.map(c => typeof c === 'string' ? c : c.value)).join('\n') ?? '';
@@ -114,6 +121,18 @@ exports.run = async () => {
     assert.ok(node, 'Expected an expression node for fresh');
     assert.equal(await api.select(node), 'fresh'); assert.equal(doc.getText(editor.selection), 'fresh');
     await until('Bool hover', async () => /\bBool\b/.test(await hover(2, doc.lineAt(2).text.lastIndexOf('fresh') + 2)));
+    if (referenceDefinitions) {
+      const line = doc.lineAt(2).text;
+      const declaration = line.indexOf('fresh');
+      const unsavedDefinition = await vscode.commands.executeCommand('vscode.executeDefinitionProvider',
+        uri, new vscode.Position(2, line.lastIndexOf('fresh') + 2));
+      assert.ok(unsavedDefinition.some(link => {
+        const range = link.targetSelectionRange ?? link.range;
+        return (link.targetUri ?? link.uri).toString() === uri.toString()
+          && range.start.line === 2 && range.start.character === declaration && doc.getText(range) === 'fresh';
+      }), 'The reference server must resolve the unsaved declaration');
+      passed('reference-definition-unsaved-restart');
+    }
     passed('hover-Nat-Bool'); passed('stale-selection-refused'); passed('unsaved-restart'); passed('utf16-tree-selection');
     report.diskDigest = hash(a); report.bufferDigest = hash(buffer);
     // Restore the disposable editor without saving the unsaved test text.

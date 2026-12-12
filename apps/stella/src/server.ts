@@ -5,8 +5,10 @@ import { createConnection, ProposedFeatures, ResponseError, LSPErrorCodes } from
 import { createHash, randomUUID } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { realpathSync } from 'node:fs';
+import { TextDocument } from 'vscode-languageserver-textdocument';
 import { createStellaServices } from '../.tmp/upstream/src/language/stella-module.js';
 import { workspaceScope } from './scope.cjs';
+import { referenceDefinition } from './reference-definition.js';
 
 const scope = workspaceScope(process.env.STELLA_WORKSPACE_ROOT);
 const session = randomUUID();
@@ -52,6 +54,20 @@ class ScopedFiles extends NodeFileSystemProvider {
 
 const {shared, Stella} = createStellaServices({connection, fileSystemProvider: () => new ScopedFiles()});
 const modified = () => new ResponseError(LSPErrorCodes.ContentModified, 'Content modified');
+if (process.env.STELLA_DEFINITIONS === 'reference-0.1.3') {
+  const registerDefinition = connection.onDefinition.bind(connection);
+  connection.onDefinition = () => registerDefinition(async (params, cancel) => {
+    const uri = params.textDocument.uri;
+    if (!scope.contains(uri)) return null;
+    const doc = shared.workspace.TextDocuments.get(uri);
+    if (!doc) return null;
+    const snapshot = TextDocument.create(uri, doc.languageId, doc.version, doc.getText());
+    const result = await referenceDefinition(snapshot, params.position, cancel);
+    const latest = shared.workspace.TextDocuments.get(uri);
+    if (latest !== doc || latest.version !== snapshot.version || latest.getText() !== snapshot.getText()) throw modified();
+    return result;
+  });
+}
 const limits = {inputBytes: 1024 * 1024, outputBytes: 2 * 1024 * 1024, nodes: 10000, depth: 128};
 const parserNestingLimit = 64;
 const activeTrees = new Set<string>();

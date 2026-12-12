@@ -29,4 +29,6 @@ with ThreadPoolExecutor(max_workers=2) as pool:
         ('target', args.target, []), ('lower', args.lower, []),
         ('restricted', args.target, ['--restricted']), ('lower-restricted', args.lower, ['--restricted']),
         ('reference', args.target, ['--reference-vsix', args.reference_vsix]),
+        ('reference-compatible-lower', args.lower, ['--reference-definitions']),
+        ('reference-compatible-target', args.target, ['--reference-definitions']),
     ]))
