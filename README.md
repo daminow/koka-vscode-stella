@@ -1,10 +1,10 @@
 # Koka / Stella
 
-- [Я изучаю Stella](docs/ru/stella/README.md). Пять задач в браузере, первая программа и короткие уроки в VS Code.
+- [Я изучаю Stella](docs/ru/stella/README.md). Шесть задач в браузере, первая программа и короткие уроки в VS Code.
 - [Я веду занятие](docs/ru/teachers/README.md). Подготовка класса и проверка первого урока.
 - [Я пишу расширение на Koka](docs/ru/koka/README.md). Задачи на типы и эффекты, первая команда и примеры SDK.
 
-[Скачать практикум Stella и учебные материалы](https://github.com/daminow/koka-vscode-stella/releases/tag/v0.4.0-rc.1)
+[Скачать полный комплект с SDK, расширениями и уроками](https://github.com/daminow/koka-vscode-stella/releases)
 
 ## Поставка и разработка
 

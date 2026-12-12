@@ -38,7 +38,34 @@ def prepare(archive):
                 source = (b'import { DefaultDefinitionProvider, DefaultReferencesProvider } from "langium/lsp";\n' +
                           source.replace(anchor, anchor + b'      DefinitionProvider: s => new DefaultDefinitionProvider(s),\n'
                                          b'      ReferencesProvider: s => new DefaultReferencesProvider(s),\n'))
+            elif str(relative) == 'src/language/type-system/stella-type-checker.ts':
+                source = teach_primitives(source)
             dest.write_bytes(source)
+
+
+def teach_primitives(source):
+    # Register the natural-number operations with the existing Typir checker.
+    patches = (
+        (b'  IsZero,\n', b'  IsZero,\n  Pred,\n'),
+        (b'      languageKey: IsZero.$type,\n      inputArguments: (node) => [node.n],\n    });',
+         b'      languageKey: IsZero.$type,\n      inputArguments: (node) => [node.n],\n    }).finish();\n\n'
+         b'    typir.factory.Functions.create({\n'
+         b'      functionName: "Nat::pred",\n'
+         b'      inputParameters: [{ name: "n", type: typeNat }],\n'
+         b'      outputParameter: { name: NO_PARAMETER_NAME, type: typeNat },\n'
+         b'    }).inferenceRuleForCalls<Pred>({\n'
+         b'      languageKey: Pred.$type,\n'
+         b'      inputArguments: (node) => [node.n],\n'
+         b'    }).finish();'),
+        (b'      ParamDecl: (node) => node.paramType,',
+         b'      ParamDecl: (node) => node.paramType,\n'
+         b'      ParenthesisedExpr: (node) => node.expr ?? InferenceRuleNotApplicable,'),
+    )
+    for before, after in patches:
+        if source.count(before) != 1:
+            raise ValueError('Unexpected Stella primitive inference declarations')
+        source = source.replace(before, after)
+    return source
 
 
 if __name__ == '__main__':

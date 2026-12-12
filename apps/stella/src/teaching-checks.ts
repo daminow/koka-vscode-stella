@@ -5,13 +5,14 @@ import type { StellaServices } from '../.tmp/upstream/src/language/stella-module
 
 export function addTeachingChecks(services: StellaServices) {
   const {Inference} = services.typir;
+  const primitiveExtensions = new Set(['#multiparameter-functions', '#predecessor', '#natural-literals']);
   const infer = Inference.inferType.bind(Inference);
   const conflictingReturns = new WeakMap<object, Set<string>>();
 
   function supportsPrimitiveChecks(node: AstNode) {
     const program = AstUtils.getContainerOfType(node, isProgram);
     return program?.extensions.every(extension =>
-      extension.extensionNames.every(name => name === '#multiparameter-functions')) === true;
+      extension.extensionNames.every(name => primitiveExtensions.has(name))) === true;
   }
   function primitive(node: AstNode | undefined) {
     const type = node && Inference.inferType(node);
@@ -45,6 +46,7 @@ export function addTeachingChecks(services: StellaServices) {
 
   services.validation.ValidationRegistry.register({
     Succ(node, accept) { if (node.n) argument(node.n, 'Nat', 'succ', accept); },
+    Pred(node, accept) { if (node.n) argument(node.n, 'Nat', 'Nat::pred', accept); },
     IsZero(node, accept) { if (node.n) argument(node.n, 'Nat', 'Nat::iszero', accept); },
     Application(node, accept) {
       const declaration = isVar(node.fun) ? node.fun.ref.ref : undefined;

@@ -38,6 +38,7 @@ export function evaluate(program: Program, input: Value | Value[]): Value {
       case 'ConstFalse': return false;
       case 'ParenthesisedExpr': return next(expression.expr);
       case 'Succ': return natural(natural(next(expression.n)) + 1);
+      case 'Pred': return Math.max(0, natural(next(expression.n)) - 1);
       case 'IsZero': return natural(next(expression.n)) === 0;
       case 'If': {
         const condition = next(expression.condition);

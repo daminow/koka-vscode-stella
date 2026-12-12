@@ -57,6 +57,19 @@ try {
   const twoInputs = fixture('two-inputs', 'extend with #multiparameter-functions;\n' +
     'fn main(power : Bool, alert : Bool) -> Bool { return if power then alert else false }');
   assert.deepEqual(check([twoInputs], 0)[0].diagnostics, []);
+  const extension = 'extend with #predecessor;\n';
+  const predecessor = fixture('predecessor', extension +
+    'fn main(n : Nat) -> Bool { return if Nat::iszero(n) then false else (Nat::iszero(Nat::pred(n))) }');
+  assert.deepEqual(check([predecessor], 0)[0].diagnostics, []);
+  const invalidPredecessor = fixture('predecessor-argument', extension +
+    'fn main(flag : Bool) -> Nat { return Nat::pred(flag) }');
+  diagnostic(check([invalidPredecessor], 1)[0], 'STELLA_ARGUMENT_TYPE', 'flag');
+  const predecessorBranches = fixture('predecessor-branches', extension +
+    'fn main(n : Nat) -> Nat { return if true then Nat::pred(n) else false }');
+  diagnostic(check([predecessorBranches], 1)[0], 'STELLA_BRANCH_TYPES', 'false');
+  const missingPredecessor = fixture('predecessor-disabled',
+    'fn main(n : Nat) -> Nat { return Nat::pred(n) }');
+  diagnostic(check([missingPredecessor], 1)[0], 'MISSING_EXTENSION', 'Nat::pred(n)');
   const missing = check([path.join(temporary, 'absent.stella'), first], 2);
   assert.ok(missing[0].error);
   assert.deepEqual(missing[1].diagnostics, []);
@@ -77,7 +90,7 @@ try {
     }
   }
   console.log(JSON.stringify({lessons: 3, errorExamples: cases.length + 1, localLinks: links,
-    matchingIf: true, inputFailures: 3, correctedLesson: true}));
+    matchingIf: true, predecessorChecks: 4, inputFailures: 3, correctedLesson: true}));
 } finally {
   fs.rmSync(temporary, {recursive: true, force: true});
 }

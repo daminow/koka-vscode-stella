@@ -2,19 +2,20 @@
   "verifiedPlatforms": [
     "darwin-arm64"
   ],
-  "stellaVsix": "d1fe69efe661e054576a7ae2d2e389c864b5413b3c2012723ddc71a7cca21454",
-  "checker": "86ace1a22cab66268ee5c5749d2c65bf48057f098a21c2ca546a4ea859cc0c8c",
+  "stellaVsix": "11813393a8da93fe01db832cc797b19a04404a00bac1dc2303d920d18811fb86",
+  "checker": "5380f7036334b6be5d1b24dbc141ce34adfb4136e6fac6859d78b621a6df2254",
   "terms": "b7b5c9f0f8e576834cd32df095c8c26db3c703a13ba1317ad6d87e44907d9482",
   "lessons": {
     "lessons": 3,
     "errorExamples": 6,
     "localLinks": 23,
     "matchingIf": true,
+    "predecessorChecks": 4,
     "inputFailures": 3,
     "correctedLesson": true
   },
   "client": "9bb4b2603ef36d6ec2e55d15a191b31a63548d387d60e01996dd205197fb06dc",
-  "server": "73026490ba3792c19f79d83bac02af36804d8b5a6efd7729d274e0b62b8c6a8c",
+  "server": "68380ef5fe1fbac17e036cb6e9a262cb2da8a0fbe66a9cafdbfb2f533ccbf1df",
   "sdk": "05e7c10e5e9d9f774caafaef4d9fe4566b23099b02583e79c0f02ee418e5ed4d",
   "serverSdk": "f5ba3c5c9db1f7dc17971aead543aa6a23328039e521a8cc170cb6e8e91d8206",
   "hosts": {
@@ -181,8 +182,8 @@
     "boundedTree": {
       "functions": 64,
       "iterations": 15,
-      "medianMs": 2,
-      "p95Ms": 12
+      "medianMs": 1,
+      "p95Ms": 2
     },
     "treeChecks": [
       "current",
@@ -271,8 +272,8 @@
     "boundedTree": {
       "functions": 64,
       "iterations": 15,
-      "medianMs": 2,
-      "p95Ms": 7
+      "medianMs": 1,
+      "p95Ms": 2
     },
     "treeChecks": [
       "current",
@@ -339,8 +340,8 @@
         "mobile-layout",
         "no-network"
       ],
-      "exerciseCount": 5,
-      "htmlSha256": "b59ef76bde38e1abb1a51af81574c35b103a85343b37e913c15cf34ed2dfcd05"
+      "exerciseCount": 6,
+      "htmlSha256": "33cbcf67f29a28ea118dce850c9d3532e5be909e8e8205262323d3a8c29a3eac"
     },
     "webkit": {
       "browser": "26.0",
@@ -359,8 +360,8 @@
         "mobile-layout",
         "no-network"
       ],
-      "exerciseCount": 5,
-      "htmlSha256": "b59ef76bde38e1abb1a51af81574c35b103a85343b37e913c15cf34ed2dfcd05"
+      "exerciseCount": 6,
+      "htmlSha256": "33cbcf67f29a28ea118dce850c9d3532e5be909e8e8205262323d3a8c29a3eac"
     },
     "firefox": {
       "browser": "157.0",
@@ -379,8 +380,8 @@
         "mobile-layout",
         "no-network"
       ],
-      "exerciseCount": 5,
-      "htmlSha256": "b59ef76bde38e1abb1a51af81574c35b103a85343b37e913c15cf34ed2dfcd05"
+      "exerciseCount": 6,
+      "htmlSha256": "33cbcf67f29a28ea118dce850c9d3532e5be909e8e8205262323d3a8c29a3eac"
     }
   }
 }

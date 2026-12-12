@@ -1,11 +1,11 @@
-# Server SDK consumer
+# Пример языкового сервера на Koka
 
-The example serves hover requests for an in-memory document using a Koka handler. Its smoke client speaks LSP over the real child process's stdio and verifies initialization, open, unsaved change, hover, stale change, close, shutdown and exit. It rebuilds against the same extracted SDK archive after changing the handler's prefix in `.kk` and expects the changed response.
+Сервер показывает подсказку для слова под курсором. Правило написано в Koka, а клиент обращается к нему по LSP через стандартные потоки процесса. Проверка открывает документ, меняет его без сохранения, запрашивает подсказку и проверяет завершение. Затем она меняет префикс подсказки в `.kk`, повторяет сборку с тем же SDK и сравнивает ответ.
 
-From this example directory with Koka 3.2.9, Node.js 22 or later and Python 3.12 or later on `PATH`, run:
+Из папки примера запусти с Koka 3.2.9, Node.js 22 и Python 3.12 или выше:
 
 ```sh
-python3 run.py --work-dir .tmp/acceptance
+python3 run.py --work-dir .tmp/acceptance --archive ../../outputs/release/stella-server-sdk-0.2.0.tar.gz
 ```
 
-The output directory must be new. It contains a versioned SDK archive, two isolated consumer builds and `evidence.json` with the SDK SHA-256 and observed results. Supply `--archive /path/to/stella-server-sdk-0.1.0.tar.gz` to repeat with an existing distributed archive. Run a built server manually with `node .tmp/acceptance/original/main.cjs` and connect an LSP client's stdio transport.
+Папка результата должна быть новой. В ней появятся две сборки и `evidence.json` с SHA-256 SDK и результатами запросов. Чтобы начать с собственного LSP-клиента, запусти `node .tmp/acceptance/original/main.cjs` через его stdio-транспорт.

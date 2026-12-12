@@ -116,7 +116,7 @@ if not args.macos_only:
 check_result = json.loads(subprocess.check_output(
     ['node', str(root/'apps/stella/test/teaching.cjs'), str(checker)], timeout=40))
 require(check_result['lessons'] == 3 and check_result['errorExamples'] >= 6 and
-        check_result['correctedLesson'] and check_result['matchingIf'], 'Incomplete lesson validation')
+        check_result['correctedLesson'] and check_result['matchingIf'] and check_result['predecessorChecks'] == 4, 'Incomplete lesson validation')
 terms_build = read_json(release/'terms-build.json')
 terms_hash = sha(terms.read_bytes())
 require(terms_build['vsixSha256'] == terms_hash and terms_build['clientSdkSha256'] == sdk_hash

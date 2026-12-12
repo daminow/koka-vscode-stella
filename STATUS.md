@@ -1,12 +1,11 @@
-# Stella 0.4.0 RC и Koka Learning 0.2.0
+# Stella 0.4.1 и Koka Learning 0.2.0
 
-- **Практикум Stella.** Пять задач от первой функции до проверки двух входов. Код, черновики и прогресс остаются в браузере. В Chrome, Firefox и WebKit проверены решения, неверный ответ, переходы по ошибкам, сохранение, скачивание, мобильная ширина и работа без сетевых запросов. [Chrome](outputs/release/playground-browser.json) · [Firefox](outputs/release/playground-firefox.json) · [WebKit](outputs/release/playground-webkit.json)
-- **VS Code.** Парсер ограничивает размер входного документа. Быстрые исправления формируются для актуального снимка и проверяются на принадлежность открытому файлу. Матрица содержит семь профилей VS Code 1.110.1 и 1.150.0 на macOS arm64. [Протокол приёмки](outputs/release/acceptance.json)
-- **Koka Learning.** Три упражнения на вычисление, вывод в консоль и пользовательский эффект. Проверены исходные заготовки, решения и установленные расширения в двух версиях VS Code на macOS arm64. [Задачи Koka](apps/koka-learning/README.md)
-- **Курс.** [Путь студента](docs/ru/stella/README.md) и [план занятия](docs/ru/teachers/README.md) идут от браузера к VS Code. Справочники [клиентского](packages/vscode-sdk/README.md) и [серверного SDK](packages/stella-server-sdk/README.md) доступны по-русски.
+- **Библиотека.** SDK VS Code 0.1.0 собирает Stella и пример команды из одного архива. Исходная и изменённая версии команды проверены в установленных VSIX. Серверный SDK 0.2.0 проверен через stdio LSP с исходным и изменённым обработчиком на Koka. [Результаты приёмки](outputs/release/acceptance.json)
+- **Анализатор Stella.** Условие с `Nat::pred` и `Nat::iszero` корректно сохраняет тип веток. Проверено, что неправильный аргумент, разные типы веток и отключённое расширение языка дают ошибки.
+- **Практикум.** Шесть задач на числа, условия, типы и функции. Добавилась задача про движение робота к базе. В Chrome, Firefox и WebKit проверены решения, черновики, скачивание, мобильная ширина и работа без сети. [Chrome](outputs/release/playground-browser.json) · [Firefox](outputs/release/playground-firefox.json) · [WebKit](outputs/release/playground-webkit.json)
+- **Koka Learning.** Три упражнения на обычные функции, консоль и собственные эффекты. Заготовки и решения выполнены компилятором Koka 3.2.9. Расширение проверено в VS Code 1.110.1 и 1.150.0 на macOS arm64. [Задачи Koka](apps/koka-learning/README.md)
+- **Документация.** [Путь студента](docs/ru/stella/README.md), [план занятия](docs/ru/teachers/README.md), [примеры и справочники SDK](DELIVERY.md) доступны по-русски.
 
-## Открытые проверки
+## Проверки платформ
 
-- Установочный прогон Windows x64 требуется для стабильного релиза. [Предыдущий запуск GitHub Actions](https://github.com/daminow/koka-vscode-stella/actions/runs/48983019157)
-- Практикум исполняет учебное подмножество Stella. Диагностика общая с VS Code. Для программы с расширением `#predecessor` сочетание `if` и `Nat::pred` ещё может давать ложную ошибку типа в текущем анализаторе.
-- Наблюдений за прохождением студентами пока нет. Нативный Safari отдельно не проверен.
+Stella прошла семь установочных профилей на macOS arm64. Результаты Windows фиксируются отдельно. GitHub Actions блокировал запуск заданий из-за биллинга. [Запуск Windows](https://github.com/daminow/koka-vscode-stella/actions/runs/48990959952)

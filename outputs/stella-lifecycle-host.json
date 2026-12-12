@@ -20,7 +20,7 @@
       "responseBytes": 2097152,
       "nodes": 10000,
       "depth": 128,
-      "wideRoundTripMs": 60
+      "wideRoundTripMs": 52
     },
     "editReopenAndCloseBeforeRetry": "passed",
     "baselineDiagnosticConvergence": "passed"

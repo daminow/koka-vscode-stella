@@ -1,9 +1,9 @@
 {
   "status": "passed",
   "profile": "Repeated package assembly from the verified macOS arm64 build",
-  "acceptedVsixSha256": "d1fe69efe661e054576a7ae2d2e389c864b5413b3c2012723ddc71a7cca21454",
-  "checkerSha256": "86ace1a22cab66268ee5c5749d2c65bf48057f098a21c2ca546a4ea859cc0c8c",
-  "lockfileSha256": "84d0b183d43f3d8978dadcaafd2aff165dc8ec79b394a21b5f1ae6e3ba5d5797",
+  "acceptedVsixSha256": "11813393a8da93fe01db832cc797b19a04404a00bac1dc2303d920d18811fb86",
+  "checkerSha256": "5380f7036334b6be5d1b24dbc141ce34adfb4136e6fac6859d78b621a6df2254",
+  "lockfileSha256": "5e5dbfe01d6dec20d0611f913fac2163847a0fc8bc73ec99abed55210f047241",
   "compiler": "3.2.9",
   "stellaSourceInputSha256": "6b8d57d3e3ff187cea0d062e32738bd51a8c64aea03beb6a3341af6a2612681f",
   "referenceVsixInputSha256": "3b76346759933d0bd43facf18a35c5482b3443856eb8e65795b74f0ad595b4a7"

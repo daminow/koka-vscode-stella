@@ -1,9 +1,22 @@
 # Установка и сборка Koka / Stella
 
+## Что скачать
+
+В [релизе](https://github.com/daminow/koka-vscode-stella/releases) выбери переносимый архив Koka / Stella. В его корне лежат инструкции и примеры, а в папке `outputs/release` находятся готовые файлы.
+
+| Задача | Файл |
+| --- | --- |
+| Собрать своё расширение VS Code на Koka | `koka-vscode-sdk-0.1.0.tgz` |
+| Написать обработчики языкового сервера | `stella-server-sdk-0.2.0.tar.gz` |
+| Поставить Stella в VS Code | `stella-koka-0.4.1.vsix` |
+| Поставить подсказки для Koka | `koka-learning-0.2.0.vsix` |
+| Попробовать пример второго языка | `koka-terms-0.1.0.vsix` |
+| Решить задачи Stella в браузере | `stella-playground.html` |
+
 ## Начать за пять минут
 
-1. Скачай `stella-playground.html` из релиза и открой его в браузере. Внутри пять задач, подсказки, проверка типов и кнопка сохранения файла.
-2. Для работы в VS Code установи `stella-koka-0.4.0.vsix` через **Extensions → … → Install from VSIX** и открой распакованную учебную папку. [Уроки Stella](docs/ru/stella/README.md)
+1. Скачай `stella-playground.html` из релиза и открой его в браузере. Внутри шесть задач, подсказки, проверка типов и кнопка сохранения файла.
+2. Для работы в VS Code установи `stella-koka-0.4.1.vsix` через **Extensions → … → Install from VSIX** и открой распакованную учебную папку. [Уроки Stella](docs/ru/stella/README.md)
 3. Для задач на эффекты установи отдельно официальный Koka Language, компилятор Koka 3.2.9 и `koka-learning-0.2.0.vsix`. [Упражнения Koka](apps/koka-learning/README.md)
 
 Преподаватель может раздать учебный ZIP целиком. Подсветка Stella работает в VS Code Desktop в ограниченном режиме. Семантические возможности требуют доверенной локальной папки. Протоколы и проверенные версии редакторов перечислены в [статусе поставки](STATUS.md).
@@ -30,7 +43,7 @@ node playground/build.cjs ../../outputs/rebuild/stella-playground.html
 С Node.js 22 или выше запусти упакованный проверяющий скрипт из корня проекта.
 
 ```sh
-node outputs/release/stella-check-0.4.0.cjs docs/ru/stella/lessons/01-first.stella
+node outputs/release/stella-check-0.4.1.cjs docs/ru/stella/lessons/01-first.stella
 ```
 
 Передай `--json` до путей для структурированного вывода. Каждый файл — отдельная программа. Коды завершения: `0` — проверка прошла, `1` — ошибка в программе, `2` — ошибка запуска или чтения.
