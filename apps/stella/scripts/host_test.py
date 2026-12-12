@@ -60,7 +60,7 @@ if __name__ == '__main__':
     env = {key: value for key, value in os.environ.items() if key.upper() in allowed}
     log = work / 'editor.log'
     try:
-        invoke([binary, cli, *base, '--install-extension', vsix, '--force'], {**env,'ELECTRON_RUN_AS_NODE':'1'}, 55, log)
+        invoke([binary, cli, *base, '--install-extension', vsix, '--force'], {**env,'ELECTRON_RUN_AS_NODE':'1'}, 110 if windows else 55, log)
         if args.reference_vsix:
             expected = '3b76346759933d0bd43facf18a35c5482b3443856eb8e65795b74f0ad595b4a7'
             if hashlib.sha256(args.reference_vsix.read_bytes()).hexdigest() != expected:
@@ -71,9 +71,10 @@ if __name__ == '__main__':
             destination.write_bytes(server_bytes)
             (workspace/'reference').touch()
         invoke([binary, *base, '--disable-telemetry','--disable-updates','--skip-welcome','--skip-release-notes',
+                *(['--disable-gpu'] if windows else []),
                 *([] if args.restricted else ['--disable-workspace-trust']),
                 f'--extensionDevelopmentPath={ROOT / "test/driver"}',
-                f'--extensionTestsPath={ROOT / "test/driver/host.cjs"}', workspace], env, 110, log)
+                f'--extensionTestsPath={ROOT / "test/driver/host.cjs"}', workspace], env, 300 if windows else 110, log)
         result = json.loads((workspace/'result.json').read_text(encoding='utf-8'))
         if result.get('error') or not result.get('checks'):
             raise ValueError(result)

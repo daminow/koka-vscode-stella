@@ -11,6 +11,8 @@ import zipfile
 root = Path(__file__).resolve().parents[3]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--release', type=Path, default=root / 'outputs/release')
+parser.add_argument('--macos-only', action='store_true',
+                    help='Verify the macOS matrix for a candidate without Windows host receipts')
 args = parser.parse_args()
 release = args.release.resolve(strict=True)
 
@@ -75,6 +77,33 @@ for name, expected in [('target','1.150.0'), ('lower','1.110.1'), ('restricted',
                         'Missing installed reference mode checks ' + name)
     checks[name] = data['checks']
 
+symbol_references = {'symbol-references', 'symbol-references-unsaved'}
+for name in ('target', 'lower', 'reference-compatible-target', 'reference-compatible-lower'):
+    require(symbol_references <= set(checks[name]), 'Missing installed symbol reference checks ' + name)
+if not args.macos_only:
+    for version in ('1.110.1', '1.150.0'):
+        for profile in ('bundled', 'restricted', 'reference'):
+            name = f'win-{version}-{profile}'
+            data = read_json(release / f'host-{name}.json')
+            require(data['vsixSha256'] == vsix_hash and data['sdkSha256'] == sdk_hash
+                    and data['serverSha256'] == sha(server), 'Stale Windows host receipt ' + name)
+            require(data['version'] == version and data['platform'] == 'win32' and data['architecture'] == 'x64',
+                    'Unexpected Windows host ' + name)
+            observed = set(data['checks'])
+            require(editor_checks <= observed, 'Missing declarative checks ' + name)
+            if profile == 'restricted':
+                require(data['trusted'] is False
+                        and {'restricted-start-refused', 'zero-server-processes'} <= observed,
+                        'Restricted server was not checked ' + name)
+            else:
+                require(data['trusted'] is True and (language_checks | symbol_references) <= observed
+                        and data['diskDigest'] != data['bufferDigest'], 'Missing Windows language checks ' + name)
+                if profile == 'reference':
+                    require(data['referenceServerSha256'] == sha(packed_reference)
+                            and {'reference-definitions-with-packaged-types', 'reference-definition-unsaved-restart'} <= observed,
+                            'Missing Windows reference server checks ' + name)
+            checks[name] = data['checks']
+
 lifecycle = read_json(root/'outputs/stella-lifecycle-host.json')
 require(lifecycle['extensionSha256'] == sha(client) and lifecycle['sdkSha256'] == sdk_hash and lifecycle['status']=='passed', 'Stale lifecycle receipt')
 consumer = read_json(root/'outputs/document-command-async-host.json')
@@ -116,13 +145,18 @@ with tempfile.TemporaryDirectory() as temp:
     historical_path.write_bytes(reference_server)
     compatible = json.loads(subprocess.check_output(
         ['node', str(ipc_test), str(extracted), '--reference-definitions'], timeout=70))
+    symbol_ipc_checks = {'declaration-toggle', 'separate-bindings', 'unused', 'invalid-position',
+                         'outside-workspace', 'unsaved-edit', 'closed'}
+    for report in (ipc, compatible):
+        require(set(report['symbolReferenceChecks']) == symbol_ipc_checks, 'Missing symbol reference IPC checks')
     require(set(compatible['referenceChecks']) == {'bounded-concurrency', 'outside-workspace-refused'},
             'Missing reference server IPC checks')
     historical = json.loads(subprocess.check_output(
         ['node', str(ipc_test), str(historical_path), '--legacy'], timeout=70))
     require(historical['hoverNat'] is None and historical['hoverBool'] is None
             and historical['diagnostics']['wrong-type'] == [], 'Historical compatibility observations changed')
-result = {'stellaVsix':vsix_hash, 'client':sha(client), 'server':sha(server), 'sdk':sdk_hash, 'serverSdk':s1_hash,
+platforms = ['darwin-arm64'] if args.macos_only else ['darwin-arm64', 'win32-x64']
+result = {'verifiedPlatforms': platforms, 'stellaVsix':vsix_hash, 'client':sha(client), 'server':sha(server), 'sdk':sdk_hash, 'serverSdk':s1_hash,
           'hosts':checks, 'packagedServer':ipc, 'referenceDefinitionsWithPackagedTypes':compatible,
           'historicalReference': {'vsixSha256': reference_hash, 'serverSha256': sha(reference_server),
                                   'typeAcceptance': 'unmet', 'ipc': historical}}

@@ -26,7 +26,7 @@
     "baselineDiagnosticConvergence": "passed"
   },
   "status": "passed",
-  "extensionSha256": "537b7fddf8033ac4f674010fa76c2a5d019ac585cff65dfb74e378d042898ddf",
+  "extensionSha256": "78071d85cc17402b129210b8afe5cd96a8195d10e8ebdf609904b094ee0c348d",
   "fixtureServerSha256": "982412f36379037912254be0c151872c89eef477be244a99b457fa55de2a9346",
   "sdkSha256": "05e7c10e5e9d9f774caafaef4d9fe4566b23099b02583e79c0f02ee418e5ed4d",
   "hostExitCode": 0

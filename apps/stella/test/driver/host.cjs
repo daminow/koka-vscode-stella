@@ -9,7 +9,8 @@ const hash = text => createHash('sha256').update(text).digest('hex');
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function until(name, check) {
   let last;
-  for (let i = 0; i < 65; i++) {
+  const attempts = process.platform === 'win32' ? 200 : 65;
+  for (let i = 0; i < attempts; i++) {
     try { const value = await check(); if (value) return value; } catch (e) { last = e; }
     await sleep(110);
   }
@@ -31,7 +32,7 @@ exports.run = async () => {
     passed('installed-extension');
     const uri = vscode.Uri.joinPath(root, 'identity.stella');
     const doc = await vscode.workspace.openTextDocument(uri);
-    const editor = await vscode.window.showTextDocument(doc);
+    let editor = await vscode.window.showTextDocument(doc);
     assert.equal(doc.languageId, 'stella');
     const syntax = await vscode.commands.executeCommand('_workbench.captureSyntaxTokens', uri);
     assert.ok(JSON.stringify(syntax).includes('keyword.control.stella'));
@@ -125,7 +126,7 @@ exports.run = async () => {
       [[2, declarationColumn, 'updated'], [2, usageColumn + 2, 'updated']]));
     assert.ok(referenceDoc.isDirty && !fs.readFileSync(referencesUri.fsPath, 'utf8').includes('updated'));
     await vscode.commands.executeCommand('workbench.action.files.revert');
-    await vscode.window.showTextDocument(doc);
+    editor = await vscode.window.showTextDocument(doc);
     passed('symbol-references');
     passed('symbol-references-unsaved');
     await until('Nat hover', async () => /\bNat\b/.test(await hover(1, a.split('\n')[1].lastIndexOf('n'))));

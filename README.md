@@ -4,7 +4,7 @@
 
 Цель проекта — выпустить библиотеку для написания расширений VS Code на Koka и показать её в редакторе Stella. В командный вариант входит также прототип пакета для авторов языковых серверов.
 
-Установите [Stella для VS Code](outputs/release/stella-koka-0.1.1.vsix) через **Extensions → … → Install from VSIX**. Откройте локальную папку с файлом [identity.stella](apps/stella/test/fixtures/identity.stella). Наведите курсор на параметр, перейдите к определению `identity` клавишей F12 или выберите выражение в **Stella syntax tree**.
+Установите [Stella для VS Code](outputs/release/stella-koka-0.2.0.vsix) через **Extensions → … → Install from VSIX**. Откройте локальную папку с файлом [identity.stella](apps/stella/test/fixtures/identity.stella). Наведите курсор на параметр, перейдите к определению `identity` клавишей F12 или выберите выражение в **Stella syntax tree**. Команда **Find All References** показывает использования выбранного имени в открытом файле, включая несохранённые правки.
 
 Поставка проверена на macOS arm64 в VS Code 1.110.1 и 1.150.0. Все пакеты для установки находятся в локальном каталоге `outputs/release`. Совместимость, результаты испытаний и сценарий показа приведены в [STATUS.md](STATUS.md).
 
@@ -12,7 +12,7 @@
 
 ## Исходники и сборка
 
-Скачайте [переносимый архив](https://github.com/daminow/koka-vscode-stella/releases/tag/v0.1.1) или клонируйте приватный репозиторий командой `gh repo clone daminow/koka-vscode-stella`. [Руководство поставки](DELIVERY.md) описывает установку пакета, сборку с Koka 3.2.9 и проверку обоих SDK. Готовый VSIX устанавливается без Koka и npm.
+Скачайте [переносимый архив](https://github.com/daminow/koka-vscode-stella/releases/tag/v0.2.0-rc.1) или клонируйте приватный репозиторий командой `gh repo clone daminow/koka-vscode-stella`. [Руководство поставки](DELIVERY.md) описывает установку пакета, сборку с Koka 3.2.9 и проверку обоих SDK. Готовый VSIX устанавливается без Koka и npm.
 
 Для проверки со старым сервером задайте настройку `stellaKoka.definitionEngine` в значение `reference-0.1.3` и выполните **Stella: Restart Language Server**. Обычная установка использует поставляемый сервер для всех функций.
 

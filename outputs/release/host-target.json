@@ -10,15 +10,17 @@
     "stella-snippet",
     "one-server-process",
     "definition",
+    "symbol-references",
+    "symbol-references-unsaved",
     "type-error-range",
     "hover-Nat-Bool",
     "stale-selection-refused",
     "unsaved-restart",
     "utf16-tree-selection"
   ],
-  "serverSha256": "2288e844d668f7885d4cac04f3081814188589872c16f4151fc25c52e11b9f32",
+  "serverSha256": "216c717913ff820af3275e862cdd8126cf179b99cbad08c054d60bf10eee87f2",
   "sdkSha256": "05e7c10e5e9d9f774caafaef4d9fe4566b23099b02583e79c0f02ee418e5ed4d",
   "diskDigest": "afda90eae1664294978f92dbefc9f4267061d690c8ecc2857b0b26a301a54724",
   "bufferDigest": "932e11b483e62edd149432aaad6e827d53138b1830f2aa972e1dec2859a72f95",
-  "vsixSha256": "fe2e80a9848932d609754ddc371fcec29ecbb03f27d36c703fa652001c5f760f"
+  "vsixSha256": "4e8b6b927bb24bee8a4ba484371fae9d17145dd9d6c6d45a5f854880472d5e2c"
 }

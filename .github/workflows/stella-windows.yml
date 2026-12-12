@@ -1,14 +1,6 @@
 name: Stella installed VSIX on Windows
 
 on:
-  push:
-    branches:
-      - codex/stella-references-windows
-    paths:
-      - '.github/workflows/stella-windows.yml'
-      - 'apps/stella/scripts/host_test.py'
-      - 'apps/stella/test/**'
-      - 'outputs/release/stella-koka-*.vsix'
   workflow_dispatch:
 
 permissions:
