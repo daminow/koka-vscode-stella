@@ -10,8 +10,8 @@ exports.run = async () => {
   try {
     const extension = vscode.extensions.getExtension('local-pilot.document-report-pilot');
     assert.ok(extension);
-    const profile = path.basename(__dirname).replace(/-driver$/, '-installed-extensions');
-    const installRoot = await fs.realpath(path.join(__dirname, '..', profile));
+    const profile = await fs.readFile(path.join(__dirname, 'extension-root.txt'), 'utf8');
+    const installRoot = await fs.realpath(profile);
     const installedPath = await fs.realpath(extension.extensionPath);
     assert.equal(path.dirname(installedPath), installRoot);
     const document = await vscode.workspace.openTextDocument(vscode.Uri.file(path.join(__dirname, 'sample.stella')));

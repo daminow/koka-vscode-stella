@@ -41,29 +41,48 @@ with zipfile.ZipFile(vsix) as z:
     for name in z.namelist():
         require(not re.search(r'(^|/)(node_modules|\.git|\.env)(/|$)|\.kki$|\.map$', name), 'Development file in VSIX')
 
+editor_checks = {'installed-extension', 'stella-snippet', 'textmate-keyword'}
+language_checks = {'one-server-process', 'definition', 'type-error-range', 'hover-Nat-Bool',
+                   'stale-selection-refused', 'unsaved-restart', 'utf16-tree-selection'}
 checks = {}
 for name, expected in [('target','1.148.0'), ('lower','1.110.1'), ('restricted','1.148.0'),
                        ('lower-restricted','1.110.1'), ('reference','1.148.0')]:
     data = read_json(release / ('host-' + name + '.json'))
     require(data['vsixSha256'] == vsix_hash and data['sdkSha256'] == sdk_hash and data['version'] == expected, 'Stale host receipt ' + name)
-    require('stella-snippet' in data['checks'] and 'textmate-keyword' in data['checks'], 'Missing declared editor feature')
+    require(data['platform'] == 'darwin' and data['architecture'] == 'arm64', 'Unexpected host platform ' + name)
+    observed = set(data['checks'])
+    require(editor_checks <= observed, 'Missing declared editor feature ' + name)
     if name == 'reference':
-        require(data.get('referenceVsixSha256') and 'reference-server-compatibility' in data['checks'], 'Missing reference test')
+        require(data['trusted'] is True and data.get('referenceVsixSha256')
+                and {'one-server-process', 'definition', 'reference-server-compatibility'} <= observed,
+                'Missing reference test')
     else:
         require(data['serverSha256'] == sha(server), 'Host used a different server')
         if 'restricted' in name:
-            require(not data['trusted'] and 'zero-server-processes' in data['checks'], 'Restricted server was not checked')
+            require(data['trusted'] is False
+                    and {'restricted-start-refused', 'zero-server-processes'} <= observed,
+                    'Restricted server was not checked')
         else:
-            require(data['diskDigest'] != data['bufferDigest'] and 'unsaved-restart' in data['checks'], 'Missing buffer identity')
+            require(data['trusted'] is True and language_checks <= observed, 'Missing language checks ' + name)
+            require(data['diskDigest'] != data['bufferDigest'], 'Missing buffer identity ' + name)
     checks[name] = data['checks']
 
 lifecycle = read_json(root/'outputs/stella-lifecycle-host.json')
 require(lifecycle['extensionSha256'] == sha(client) and lifecycle['sdkSha256'] == sdk_hash and lifecycle['status']=='passed', 'Stale lifecycle receipt')
 consumer = read_json(root/'outputs/document-command-async-host.json')
 require(consumer['sdk_archive_sha256']==sdk_hash and consumer['status']=='passed', 'Wrong consumer SDK')
-for variant in (item for item in consumer['variants'] if item['name'] in ('release','revised')):
+installed = [item for item in consumer['variants'] if item['name'] in ('release', 'revised')]
+require(sorted(item['name'] for item in installed) == ['release', 'revised'],
+        'Expected exactly one installed result for each consumer variant')
+consumer_values = set()
+for variant in installed:
     sample = release / ('document-report-' + variant['name'] + '.vsix')
     require(variant['vsix_sha256'] == sha(sample.read_bytes()) and variant['installed']['status'] == 'passed', 'Stale sample VSIX')
+    value = variant['installed'].get('value')
+    require(isinstance(value, str) and value and value == variant['host']['positive'],
+            'Installed consumer output did not match the host ' + variant['name'])
+    consumer_values.add(value)
+require(len(consumer_values) == 2, 'The changed consumer must produce a different result')
 orders = read_json(root/'outputs/stella-diagnostics-order.json')
 require(orders['serverSha256'] == sha(server) and orders['vsixSha256'] == vsix_hash
         and orders['status']=='passed' and len(orders['cycles'])==3, 'Stale diagnostic-order receipt')

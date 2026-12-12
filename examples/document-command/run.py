@@ -102,18 +102,23 @@ def build_variant(args, root, sdk, env, version, record):
     return extension, expected
 
 
+def editor_profile():
+    # VS Code creates Unix sockets inside the profile on macOS.
+    return tempfile.TemporaryDirectory(prefix='kd-host-', dir='/tmp')
+
+
 def verify_host(args, extension, expected, env, record):
-    name = extension.name
     record['stage'] = 'host'
-    args_list = [str(args.code), f'--user-data-dir={extension.parent / (name + "-session")}',
-                 f'--extensions-dir={extension.parent / (name + "-extensions")}',
-                 '--disable-extensions', '--disable-telemetry', '--disable-updates',
-                 '--skip-welcome', '--skip-release-notes',
-                 f'--extensionDevelopmentPath={extension}',
-                 f'--extensionTestsPath={extension / "host-test.cjs"}']
     receipt = extension / 'host-result.json'
     try:
-        launch(args_list, cwd=extension, env=env, timeout=40)
+        with editor_profile() as profile:
+            args_list = [str(args.code), f'--user-data-dir={Path(profile) / "p"}',
+                         f'--extensions-dir={Path(profile) / "ext"}',
+                         '--disable-extensions', '--disable-telemetry', '--disable-updates',
+                         '--skip-welcome', '--skip-release-notes',
+                         f'--extensionDevelopmentPath={extension}',
+                         f'--extensionTestsPath={extension / "host-test.cjs"}']
+            launch(args_list, cwd=extension, env=env, timeout=40)
     finally:
         if receipt.is_file():
             record['host'] = json.loads(receipt.read_text(encoding='utf-8'))
@@ -173,17 +178,20 @@ def verify_installed(args, extension, expected, env, record):
         'name': 'document-report-acceptance', 'publisher': 'local-pilot',
         'version': '0.0.1', 'engines': {'vscode': '^1.148.0'}, 'main': './driver.cjs',
     }), encoding='utf-8')
-    base = [str(args.code), f'--user-data-dir={extension.parent / (name + "-installed-profile")}',
-            f'--extensions-dir={extension.parent / (name + "-installed-extensions")}']
     cli = args.code.parents[1] / 'Resources/app/out/cli.js'
-    launch([str(args.code), str(cli), *base[1:], '--install-extension', str(product), '--force'],
-           cwd=driver, env=dict(env, ELECTRON_RUN_AS_NODE='1'), timeout=45)
     receipt = driver / 'installed-result.json'
     try:
-        launch([*base, '--disable-workspace-trust', '--disable-telemetry', '--disable-updates',
-                '--skip-welcome', '--skip-release-notes', f'--extensionDevelopmentPath={driver}',
-                f'--extensionTestsPath={driver / "installed-test.cjs"}'],
-               cwd=driver, env=env, timeout=45)
+        with editor_profile() as profile:
+            extensions = Path(profile) / 'ext'
+            (driver / 'extension-root.txt').write_text(str(extensions), encoding='utf-8')
+            base = [str(args.code), f'--user-data-dir={Path(profile) / "p"}',
+                    f'--extensions-dir={extensions}']
+            launch([str(args.code), str(cli), *base[1:], '--install-extension', str(product), '--force'],
+                   cwd=driver, env=dict(env, ELECTRON_RUN_AS_NODE='1'), timeout=45)
+            launch([*base, '--disable-workspace-trust', '--disable-telemetry', '--disable-updates',
+                    '--skip-welcome', '--skip-release-notes', f'--extensionDevelopmentPath={driver}',
+                    f'--extensionTestsPath={driver / "installed-test.cjs"}'],
+                   cwd=driver, env=env, timeout=45)
     finally:
         if receipt.is_file():
             record['installed'] = json.loads(receipt.read_text(encoding='utf-8'))
