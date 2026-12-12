@@ -2,7 +2,7 @@
   "name": "koka-learning",
   "displayName": "Koka Learning",
   "description": "Explain the compiler's type and effect hints in Koka.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "stella-koka",
   "engines": {"vscode": "^1.110.1"},
   "main": "./extension.cjs",

@@ -28,6 +28,8 @@ manifest = json.loads((HERE/'package.json').read_text())
 entries = manifests(manifest, extra_types={'kk':'text/plain'})
 for name in ('package.json', 'README.md', 'extension.cjs', 'signature.cjs', 'effects.kk'):
     entries['extension/'+name] = (HERE/name).read_bytes()
+for example in sorted((HERE/'practice').rglob('*.kk')):
+    entries['extension/'+example.relative_to(HERE).as_posix()] = example.read_bytes()
 for module in runtime.glob('*.mjs'):
     entries['extension/koka/'+module.name] = module.read_bytes()
 with tarfile.open(args.sdk, 'r:gz') as archive:
@@ -37,7 +39,7 @@ with tarfile.open(args.sdk, 'r:gz') as archive:
             raise ValueError('Unexpected SDK member ' + name)
         entries['extension/sdk/'+name] = archive.extractfile(item).read()
 entries['extension/ThirdPartyNotices.txt'] = (PROJECT/'apps/stella/licenses/Koka.txt').read_bytes()
-target = out/'koka-learning-0.1.0.vsix'
+target = out/f"koka-learning-{manifest['version']}.vsix"
 write_vsix(target, entries)
 print(json.dumps({'vsixSha256':hashlib.sha256(target.read_bytes()).hexdigest(),
                   'sdkSha256':hashlib.sha256(args.sdk.read_bytes()).hexdigest()}))

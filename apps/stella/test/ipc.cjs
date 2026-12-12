@@ -142,6 +142,31 @@ async function probe(modulePath, legacy = false, referenceDefinitions = false) {
       assert.deepEqual(await refs(2, declaration), []);
       result.symbolReferenceChecks = ['declaration-toggle', 'separate-bindings', 'unused', 'invalid-position',
         'outside-workspace', 'unsaved-edit', 'closed'];
+      const fix = {...docs.identity, uri:pathToFileURL(path.join(root, 'literal.stella')).href,
+        text:'language core;\nfn main(n : Nat) -> Nat { return 12 }'};
+      fs.writeFileSync(fileURLToPath(fix.uri), fix.text);
+      notify('textDocument/didOpen', {textDocument: fix});
+      for (let i = 0; i < 80 && !diagnostics.has(fix.uri); i++) await delay(50);
+      const known = diagnostics.get(fix.uri)?.find(item => item.code === 'MISSING_EXTENSION');
+      assert.ok(known, 'No extension diagnostic: ' + JSON.stringify(diagnostics.get(fix.uri)));
+      const actions = (diagnostic = known) => request('textDocument/codeAction', {
+        textDocument:{uri:fix.uri}, range:known.range, context:{diagnostics:[diagnostic]},
+      });
+      const offered = (await actions()).find(item => item.edit?.changes);
+      assert.ok(offered, 'No quick fix was offered for the current diagnostic');
+      const edits = Object.entries(offered.edit.changes);
+      assert.equal(edits.length, 1);
+      assert.equal(fileURLToPath(edits[0][0]), fileURLToPath(fix.uri));
+      assert.ok(edits[0][1].some(edit => edit.newText.includes('#natural-literals')));
+      assert.deepEqual(await actions({...known, code:'UNKNOWN_DIAGNOSTIC'}), []);
+      notify('textDocument/didChange', {textDocument:{uri:fix.uri, version:2},
+        contentChanges:[{text:fix.text.replace('return 12', 'return n')}]});
+      for (let i = 0; i < 80 && diagnostics.get(fix.uri)?.length; i++) await delay(50);
+      assert.deepEqual(diagnostics.get(fix.uri), []);
+      assert.deepEqual(await actions(), []);
+      notify('textDocument/didClose', {textDocument:{uri:fix.uri}});
+      assert.deepEqual(await actions(), []);
+      result.codeActionChecks = ['known-diagnostic', 'same-file-edit', 'unknown-diagnostic', 'unsaved-edit', 'closed'];
       const doc = docs.identity;
       const params = {schema: 1, uri: doc.uri, version: 1, digest: digest(doc.text)};
       const snapshot = await current(params);
@@ -163,11 +188,14 @@ async function probe(modulePath, legacy = false, referenceDefinitions = false) {
       const many = 'language core;\n' + Array.from({length: 2150}, (_, i) =>
         'fn f' + i + '(n : Nat) -> Nat { return n }\n').join('');
       let version = 2;
-      for (const text of [nested, many]) {
+      for (const text of [nested, many, 'я'.repeat(550_000)]) {
         version++;
         notify('textDocument/didChange', {textDocument: {uri: doc.uri, version}, contentChanges: [{text}]});
         await assert.rejects(current({...params, version, digest: digest(text)}), error => error.code === -32001);
       }
+      for (let i = 0; i < 80 &&
+        !diagnostics.get(doc.uri)?.some(item => item.code === 'STELLA_INPUT_LIMIT'); i++) await delay(50);
+      assert.deepEqual(diagnostics.get(doc.uri)?.map(item => item.code), ['STELLA_INPUT_LIMIT']);
       const bounded = 'language core;\n' + Array.from({length: 64}, (_, i) =>
         'fn f' + i + '(n : Nat) -> Nat { return n }\n').join('');
       version++;
@@ -185,7 +213,7 @@ async function probe(modulePath, legacy = false, referenceDefinitions = false) {
       result.boundedTree = {functions: 64, iterations: timings.length, medianMs: Math.round(timings[7]), p95Ms: Math.round(timings[14])};
       notify('textDocument/didClose', {textDocument: {uri:doc.uri}});
       await assert.rejects(tree(params), error => error.code === -32801);
-      result.treeChecks = ['current', 'wrong-version', 'wrong-digest', 'malformed', 'outside-workspace', 'partial-syntax-recovery', 'max-depth', 'max-nodes', 'unicode-path', 'closed'];
+      result.treeChecks = ['current', 'wrong-version', 'wrong-digest', 'malformed', 'outside-workspace', 'partial-syntax-recovery', 'max-depth', 'max-nodes', 'max-bytes-and-recovery', 'unicode-path', 'closed'];
     }
     await request('shutdown', null);
     notify('exit');

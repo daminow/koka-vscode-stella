@@ -3,7 +3,7 @@
   "displayName": "Stella for VS Code",
   "description": "Stella language tools and syntax tree.",
   "publisher": "stella-koka",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "engines": {
     "vscode": "^1.110.1"

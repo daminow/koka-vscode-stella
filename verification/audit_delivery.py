@@ -18,9 +18,11 @@ PACKAGES = {
     f'stella-server-sdk-{SERVER_VERSION}.tar.gz': ACCEPTED['serverSdk'],
     f'stella-check-{VERSION}.cjs': ACCEPTED['checker'],
     'koka-terms-0.1.0.vsix': ACCEPTED['terms'],
+    'stella-playground.html': ACCEPTED['playground']['chromium']['htmlSha256'],
+    'koka-learning-0.2.0.vsix': json.loads((RELEASE / 'koka-learning-0.2.0-verification.json').read_text())['vsixSha256'],
 }
 TEXT = {'.md', '.json', '.kk', '.cjs', '.mjs', '.js', '.ts', '.py', '.sh',
-        '.txt', '.xml', '.vsixmanifest', '.stella', '.terms', '.yaml', '.yml'}
+        '.txt', '.html', '.css', '.xml', '.vsixmanifest', '.stella', '.terms', '.yaml', '.yml'}
 INVISIBLE = set('\u00ad\u034f\u061c\u200b\u200c\u200d\u2060\ufeff\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069')
 PROVENANCE = re.compile(
     r'(?i)(?:co-authored-by\s*:.*(?:ai|openai|chatgpt|codex|gpt)|'

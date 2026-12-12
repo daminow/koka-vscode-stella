@@ -6,6 +6,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { realpathSync } from 'node:fs';
 import { TextDocument } from 'vscode-languageserver-textdocument';
+import { Range, type Diagnostic } from 'vscode-languageserver-types';
 import { createAnalyzer, maximumDocumentBytes } from './analyzer.js';
 import { workspaceScope } from './scope.cjs';
 import { referenceDefinition } from './reference-definition.js';
@@ -90,6 +91,44 @@ connection.onReferences = handler => registerReferences(async (params, cancel, p
     location.uri === normalized && scope.contains(location.uri)) : locations;
 });
 
+// Recompute the set of available fixes from diagnostics for the current text.
+const registerCodeAction = connection.onCodeAction.bind(connection);
+connection.onCodeAction = handler => registerCodeAction(async (params, cancel, progress, partial) => {
+  const uri = params.textDocument?.uri;
+  if (typeof uri !== 'string' || !scope.contains(uri) || !Range.is(params.range)) return [];
+  const open = shared.workspace.TextDocuments.get(uri);
+  const normalized = URI.parse(uri).toString();
+  const parsed = shared.workspace.LangiumDocuments.getDocument(URI.parse(normalized));
+  if (!open || !parsed || parsed.parseResult.value.$cstNode?.root.fullText !== open.getText()) return [];
+  const version = open.version;
+  const reported = params.context?.diagnostics;
+  if (!Array.isArray(reported) || reported.length > 50) return [];
+
+  const key = (item: Diagnostic) => JSON.stringify([item.code, item.range.start.line, item.range.start.character,
+    item.range.end.line, item.range.end.character]);
+  const requested = new Set(reported.filter(item => item && Range.is(item.range)).map(key));
+  const diagnostics = (parsed.diagnostics ?? []).filter(item => requested.has(key(item)));
+  const replies = await handler({...params, context:{...params.context, diagnostics}}, cancel, progress, partial);
+  if (cancel.isCancellationRequested) throw new ResponseError(LSPErrorCodes.RequestCancelled, 'Cancelled');
+  if (shared.workspace.TextDocuments.get(uri) !== open || open.version !== version) throw modified();
+  if (!Array.isArray(replies)) return replies;
+
+  const valid = ({line, character}) => {
+    const actual = open.positionAt(open.offsetAt({line, character}));
+    return actual.line === line && actual.character === character;
+  };
+  return replies.flatMap(action => {
+    if (!('edit' in action) || !action.edit?.changes || action.command ||
+        action.edit.documentChanges || Object.keys(action.edit.changes).length !== 1) return [];
+    const edits = action.edit.changes[normalized];
+    if (!Array.isArray(edits) || edits.length === 0 || edits.length > 20 || !edits.every(edit =>
+      Range.is(edit.range) && valid(edit.range.start) && valid(edit.range.end) &&
+      open.offsetAt(edit.range.start) <= open.offsetAt(edit.range.end) &&
+      typeof edit.newText === 'string' && edit.newText.length <= 2048)) return [];
+    return [{...action, edit:{changes:{[normalized]:edits}}}];
+  });
+});
+
 const limits = {inputBytes: maximumDocumentBytes, outputBytes: 2 * 1024 * 1024, nodes: 10000, depth: 128};
 const activeTrees = new Set<string>();
 
@@ -108,14 +147,16 @@ async function syntaxTree(params, cancel) {
   }
   const parsed = shared.workspace.LangiumDocuments.getDocument(URI.parse(params.uri));
   const open = shared.workspace.TextDocuments.get(params.uri);
-  if (parsed && overBudget.get(parsed.parseResult) === params.digest && open?.version === params.version &&
+  if (open?.version === params.version && Buffer.byteLength(open.getText(), 'utf8') > limits.inputBytes) {
+    throw new ResponseError(-32001, 'Syntax tree input exceeds limits');
+  }
+  if (parsed && open?.version === params.version && overBudget.get(parsed.parseResult) === open.getText() &&
       createHash('sha256').update(open.getText(), 'utf8').digest('hex') === params.digest) {
     throw new ResponseError(-32001, 'Document exceeds the Stella parser budget');
   }
   const root = parsed?.parseResult.value;
   const text = root?.$cstNode?.root.fullText;
   if (!open || !root || typeof text !== 'string' || open.version !== params.version || text !== open.getText()) throw modified();
-  if (Buffer.byteLength(text, 'utf8') > limits.inputBytes) throw new ResponseError(-32001, 'Syntax tree input exceeds limits');
   if (/[\uD800-\uDFFF]/u.test(text)) throw new ResponseError(-32602, 'Unsupported document encoding');
   const digest = createHash('sha256').update(text, 'utf8').digest('hex');
   if (digest !== params.digest) throw modified();

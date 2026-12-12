@@ -46,20 +46,22 @@ async function main(args: string[]) {
     try {
       const text = await readFile(file);
       const document = shared.workspace.LangiumDocuments.createDocument(uri, text);
-      try {
-        await shared.workspace.DocumentBuilder.build([document], {validation: true});
-        const diagnostics = document.diagnostics ?? [];
-        if (diagnostics.some(diagnostic => diagnostic.severity === DiagnosticSeverity.Error)) exit = Math.max(exit, 1);
-        if (json) results.push({file, diagnostics});
-        else {
-          for (const {range, severity, code, message} of diagnostics) {
-            const level = severity === DiagnosticSeverity.Error ? 'error' : 'warning';
-            console.log(`${file}:${range.start.line + 1}:${range.start.character + 1}: ${level}${code ? ' [' + code + ']' : ''}: ${message}`);
-          }
-          if (diagnostics.length === 0) console.log(`${file}: OK`);
+      const diagnostics = await (async () => {
+        try {
+          await shared.workspace.DocumentBuilder.build([document], {validation: true});
+          return document.diagnostics ?? [];
+        } finally {
+          await shared.workspace.DocumentBuilder.update([], [uri]);
         }
-      } finally {
-        await shared.workspace.DocumentBuilder.update([], [uri]);
+      })();
+      if (diagnostics.some(diagnostic => diagnostic.severity === DiagnosticSeverity.Error)) exit = Math.max(exit, 1);
+      if (json) results.push({file, diagnostics});
+      else {
+        for (const {range, severity, code, message} of diagnostics) {
+          const level = severity === DiagnosticSeverity.Error ? 'error' : 'warning';
+          console.log(`${file}:${range.start.line + 1}:${range.start.character + 1}: ${level}${code ? ' [' + code + ']' : ''}: ${message}`);
+        }
+        if (diagnostics.length === 0) console.log(`${file}: OK`);
       }
     } catch (error) {
       exit = 2;

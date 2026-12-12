@@ -1,13 +1,10 @@
-# Koka VS Code SDK 0.1.0
+# Клиентский SDK Koka для VS Code 0.1.0
 
-This package supplies the Koka modules and JavaScript adapter used to build desktop VS Code extensions. It targets Koka 3.2.9 on `jsnode`. The editor provides `vscode` at runtime. Each extension supplies its own manifest and declares the minimum VS Code version required by its features.
+В архиве находятся модули Koka и JavaScript-адаптер для расширений VS Code Desktop. Цель компиляции — `jsnode` в Koka 3.2.9. Модуль `vscode` предоставляет редактор. Расширение объявляет свой манифест и минимальную версию VS Code.
 
-## Build a consumer
+## Собрать пример
 
-1. Verify the SDK archive's SHA-256 against the release manifest and extract it in your build directory. The npm archive extracts into `package/`.
-2. Add the extracted directory to the Koka compiler's include path. Keep the emitted ES modules and runtime imports together.
-3. In your trusted JavaScript activation entry, import the compiled application with dynamic `import()`. Bundle the SDK's `host.cjs` or copy it and `language-session.cjs` into your extension at the path the entry requires. Keep the Koka runtime as emitted ES modules.
-4. Package the extension and load it in a desktop Extension Host. Change the formatting expression in your `.kk` entry, rebuild from the same SDK archive and check the changed command result.
+Сверь SHA-256 архива с манифестом релиза. Распакуй его в каталог сборки и добавь `package/` к путям поиска Koka. Из JavaScript-точки входа загрузи результат динамическим `import()`. Сохрани скомпилированные ES-модули и их runtime-импорты вместе. Добавь адаптер `host.cjs` и `language-session.cjs` к расширению.
 
 ```sh
 mkdir -p build/sdk
@@ -17,30 +14,30 @@ koka --target=jsnode -j1 -O2 --library \
   src/document-report.kk
 ```
 
-The release's `examples/document-command` directory provides the application, minimal manifest, activation entry and native-host test. Pass the release archive to its runner as `--sdk-archive`. It uses the same bytes for the original and changed application builds.
+[Пример команды](../../examples/document-command/README.md) содержит приложение, манифест, точку входа и тест в установленном VS Code. Передай ему тот же архив через `--sdk-archive`. Измени форматирование в `.kk`, пересобери и проверь новый результат команды.
 
-## Koka API
+## Модули Koka
 
-| Module | Use |
+| Модуль | Что умеет |
 | --- | --- |
-| `vscode/document` | Read URI, filename, first line and version from an opaque, immutable document snapshot. |
-| `vscode/bridge` | Await a typed JavaScript operation using `await-host`, or convert a void result with `await-void`. Start each exported asynchronous entry with `finish`. |
-| `vscode/session` | Create typed host operations for starting, awaiting readiness, stopping and disposing a managed language session. Compute a bounded recovery schedule using `retry-delay`. |
-| `vscode/workbench` | Register a string-argument command, subscribe to active-document changes, read a string setting, create output and status handles, publish a tree, or highlight a bounded document range. |
+| `vscode/document` | Читает URI, имя, первую строку и версию неизменяемого снимка документа. |
+| `vscode/bridge` | Выполняет типизированный вызов JavaScript через `await-host`. Для операции без результата используй `await-void`. Асинхронный экспорт начинается с `finish`. |
+| `vscode/session` | Запускает и останавливает языковой сеанс, дожидается готовности и вычисляет задержку восстановления через `retry-delay`. |
+| `vscode/workbench` | Регистрирует команды, подписки и слушатели документа. Позволяет читать строковую настройку, выводить текст и статус, строить дерево и выделять диапазон. |
 
-Koka host effects are explicit. A synchronous callback registered by `register-string-command` receives a vector of strings and returns a string. An asynchronous command uses `runKoka` in the host entry and calls your Koka export with the resolve and reject callbacks. `finish` installs the asynchronous and exception handlers for each invocation. If it catches a Koka exception it rejects with a JavaScript `Error` containing the message. `await-host` carries JavaScript rejection values through `Failed` without converting them to strings.
+Синхронная команда `register-string-command` получает вектор строк и возвращает строку. Для асинхронной команды вызови `runKoka` в адаптере и передай в экспорт Koka функции `resolve` и `reject`. `finish` устанавливает обработчики асинхронных операций и исключений. Исключение Koka становится JavaScript `Error`. `await-host` передаёт исходное значение JavaScript-отказа через `Failed`.
 
-The successful `promiseOperation` callback runs a decoder supplied by the adapter before passing data into Koka. The decoder must produce the exact type expected by the Koka operation. Use `await-void` with an `undefined` decoder for a void result. This converts host void into Koka unit. Optional strings and documents convert to `Nothing` when absent. A host `null` string setting also counts as absent. Strings and booleans keep their primitive representation. The command and tree interfaces use vectors backed by arrays. Document versions are positive 32-bit values converted to Koka integers. Highlight offsets are nonnegative 32-bit values in UTF-16 units with an exclusive end.
+Декодер должен возвращать именно тип, который ожидает Koka. Для `await-void` декодер возвращает `undefined`, который становится `unit`. Отсутствующие строки и документы становятся `Nothing`. Для строковой настройки `null` тоже означает отсутствие значения. Строки и логические значения сохраняют представление. Версии документов — положительные 32-битные числа. Позиции выделения — неотрицательные 32-битные смещения UTF-16 с исключённой правой границей.
 
-## Host API and ownership
+## JavaScript API
 
-- `activateOwned(context, install)` installs synchronous resources, associates their owner with the extension context, and rolls back registrations if installation throws. `createOwner()` provides `signal`, `use(disposable)` and `dispose()` for other lifetimes. Dispose cancels pending work and attempts every cleanup. Release of an individual handle is idempotent.
-- `runKoka(start, {signal})` returns the host Promise. The start callback accepts the operation signal, resolve and reject callbacks, and may return a JavaScript cleanup function. Use a block callback when invoking the Koka export so the Koka unit return remains internal. Cancelling an already cancelled request skips setup.
-- `promiseOperation(start, decode)` assimilates Promise and Thenable results. `callbackOperation(setup)` covers host callbacks and accepts a cleanup function returned by setup. Both settle once, release resources before resuming and suppress late results. The host setup receives the signal, so it can cancel its own transport when supported.
-- `createDocumentScope(vscode.window, owner)` creates `capture()` and `current(snapshot)`. The latter compares editor, document, opening and version identity. Use it after each asynchronous boundary before applying a document result or selecting a range. The scope invalidates a snapshot if the active editor changed and then returned.
-- `createWorkbench(vscode, owner, documents)` supplies the host methods wrapped by `vscode/workbench`. `command(id, decode, run)` accepts a custom argument decoder. `stringCommand` accepts up to 32 arguments of at most 4,096 UTF-16 units each. `activeDocument` and `subscribe` can deliver repeated events while open and report callback failures to a non-throwing error handler. Output, status, tree and highlight handles reject use after disposal. Tree labels and IDs are text. The SDK tree limits depth to 64 and total nodes to 2,000.
-- `createLanguageSession({bind, onState, recoveryDelay})` owns one transport per target. Its `bind(target, owner, onUnexpectedClose)` callback returns the private client value and the transport's `start`, `stop(timeout)`, `dispose(timeout)`, `terminate` and `waitForExit` operations. The consumer installs the transport and chooses the workspace or other target before binding. The manager serializes target changes, cancels older requests on stop, waits for initialization and bounds transport teardown. `recoveryDelay(attempt)` produces a delay in milliseconds or a negative value to stop recovery. State notifications use `starting`, `running`, `stopped`, `recovering` and `failed`. Provide synchronous, non-throwing state and policy callbacks. Cancelling a Koka wait detaches its callback. The manager still owns the session until it stops or changes target.
+- `activateOwned(context, install)` привязывает ресурсы к расширению. При ошибке установки регистрации откатываются. `createOwner()` предоставляет `signal`, `use(disposable)` и `dispose()`. Освобождение отменяет незавершённые операции и пытается закрыть каждый ресурс. Повторное закрытие отдельного ресурса безопасно.
+- `runKoka(start, {signal})` возвращает Promise. `start` получает сигнал операции, `resolve` и `reject`, а при необходимости возвращает функцию очистки. Вызови экспорт Koka внутри тела функции, чтобы `unit` остался внутри. Для уже отменённого сигнала настройка пропускается.
+- `promiseOperation(start, decode)` принимает Promise и Thenable. `callbackOperation(setup)` работает с колбэками и функцией очистки, возвращаемой из `setup`. Обе операции завершаются один раз и освобождают ресурсы до продолжения Koka. Сигнал позволяет адаптеру отменить собственный транспорт.
+- `createDocumentScope(vscode.window, owner)` даёт `capture()` и `current(snapshot)`. Вызови `current` после ожидания перед применением результата или выделением. Метод проверяет открытие, редактор, документ и его версию. Смена редактора инвалидирует снимок даже после возвращения в прежний редактор.
+- `createWorkbench(vscode, owner, documents)` предоставляет `command(id, decode, run)` и `stringCommand` с пределом 32 аргумента по 4 096 единиц UTF-16. `activeDocument` и `subscribe` могут вызывать обработчик многократно. Выход, статус, дерево и выделение закрываются вместе с владельцем. Предел дерева — 64 уровня и 2 000 узлов.
+- `createLanguageSession({bind, onState, recoveryDelay})` владеет одним транспортом для выбранной цели. `bind(target, owner, onUnexpectedClose)` возвращает клиент и операции `start`, `stop(timeout)`, `dispose(timeout)`, `terminate` и `waitForExit`. Менеджер последовательно меняет цель, отменяет старые запросы и ограничивает остановку. `recoveryDelay(attempt)` возвращает миллисекунды или отрицательное значение для остановки восстановления. Состояния: `starting`, `running`, `stopped`, `recovering`, `failed`. Обработчики состояния и политики должны быть синхронными и не выбрасывать исключения. Отмена ожидания в Koka отсоединяет колбэк. Транспорт остаётся у менеджера до остановки или смены цели.
 
-The host error codes include `NO_ACTIVE_DOCUMENT`, `STALE_DOCUMENT`, `CANCELLED`, `RESOURCE_CLOSED`, `INVALID_COMMAND_ARGUMENTS`, `INVALID_CONFIGURATION`, `INVALID_TREE` and `INVALID_RANGE`. For VS Code's public command UI, the host may wrap rejection objects. A trusted extension API or callback receives the original rejection value. A cleanup error can reject a successful operation or be aggregated with the primary failure.
+Основные коды ошибок: `NO_ACTIVE_DOCUMENT`, `STALE_DOCUMENT`, `CANCELLED`, `RESOURCE_CLOSED`, `INVALID_COMMAND_ARGUMENTS`, `INVALID_CONFIGURATION`, `INVALID_TREE`, `INVALID_RANGE`. Интерфейс VS Code может оборачивать объект ошибки. Прямой вызов доверенного API получает исходное значение. Ошибка очистки может завершить операцию отказом или объединиться с исходной ошибкой.
 
-An extension owns timeouts and policy decisions such as which workspace, URI scheme, file path or server is supported. Cancellation detaches the listener and suppresses late results. A host operation with irreversible effects must provide its own outcome and retry contract.
+Таймауты, разрешённые URI и выбор сервера определяет расширение. Для изменения с необратимым эффектом расширение определяет, как узнать результат и когда допустим повтор.

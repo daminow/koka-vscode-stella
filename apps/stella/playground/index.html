@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- policy -->
+  <title>Практикум Stella</title>
+  <style>/* styles */</style>
+</head>
+<body>
+  <a class="skip" href="#code">Перейти к редактору</a>
+  <header class="top">
+    <div class="brand"><span class="mark" aria-hidden="true">S</span> Практикум Stella</div>
+    <div class="local"><span aria-hidden="true"></span> Работает без интернета</div>
+  </header>
+  <main class="layout">
+    <aside class="catalog" aria-label="Задачи">
+      <div class="catalog-header">
+        <h2>Задачи</h2>
+        <span id="progress"></span>
+      </div>
+      <progress id="progress-bar" aria-label="Прогресс" max="5" value="0"></progress>
+      <nav id="exercises" aria-label="Выбрать задачу"></nav>
+    </aside>
+    <section class="lesson" aria-labelledby="task-title">
+      <div class="intro">
+        <p class="topic" id="task-topic"></p>
+        <h1 id="task-title"></h1>
+        <p class="task" id="task-body"></p>
+      </div>
+      <div class="workspace">
+        <section class="editor-card" aria-label="Редактор Stella">
+          <div class="editor-bar"><span id="filename"></span><button type="button" class="quiet" id="download">Скачать .stella</button></div>
+          <div class="editor-wrap">
+            <pre id="gutter" aria-hidden="true"></pre>
+            <textarea id="code" aria-label="Код программы Stella" maxlength="32768" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+          </div>
+          <div class="editor-actions">
+            <button type="button" class="primary" id="run">Проверить <kbd>Ctrl ↵</kbd></button>
+            <button type="button" class="quiet" id="reset">Сбросить</button>
+            <button type="button" class="quiet" id="undo" hidden>Вернуть черновик</button>
+          </div>
+        </section>
+        <aside class="results" aria-labelledby="result-title">
+          <h2 id="result-title">Результат</h2>
+          <p id="status" role="status" aria-live="polite"></p>
+          <ul id="diagnostics" aria-label="Диагностика"></ul>
+          <ul id="cases" aria-label="Примеры проверки"></ul>
+          <details id="hint"><summary>Подсказка</summary><p id="hint-text"></p></details>
+          <details id="solution"><summary>Разбор решения</summary><pre id="solution-code"></pre><button type="button" id="apply-solution">Открыть в редакторе</button></details>
+          <button type="button" class="next" id="next" hidden>Следующая задача →</button>
+        </aside>
+      </div>
+      <details class="more">
+        <summary>Как устроена проверка</summary>
+        <p>Проверка типов использует тот же анализатор, что и расширение Stella. Кнопка «Проверить» дополнительно запускает видимые примеры. Практикум вычисляет только операции из этих задач. Для других конструкций можно проверить типы и скачать файл для VS Code.</p>
+      </details>
+    </section>
+  </main>
+  <noscript>Для проверки Stella необходимо включить JavaScript в браузере.</noscript>
+  <script type="application/json" id="curriculum">/* curriculum */</script>
+  <script type="application/json" id="license-notices">/* notices */</script>
+  <script type="application/json" id="worker-source">/* worker */</script>
+  <script>/* application */</script>
+</body>
+</html>

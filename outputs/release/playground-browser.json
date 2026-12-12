@@ -1,0 +1,20 @@
+{
+  "browser": "158.0.8127.108",
+  "checks": [
+    "offline-file",
+    "visible-hint",
+    "incorrect-solution",
+    "diagnostic-navigation",
+    "all-exercise-solutions",
+    "reset-and-undo",
+    "draft-and-progress-after-reload",
+    "local-download",
+    "evaluation-budget",
+    "input-byte-budget",
+    "stale-results-refused",
+    "mobile-layout",
+    "no-network"
+  ],
+  "exerciseCount": 5,
+  "htmlSha256": "b59ef76bde38e1abb1a51af81574c35b103a85343b37e913c15cf34ed2dfcd05"
+}

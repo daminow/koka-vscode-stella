@@ -23,12 +23,12 @@
     "offline-learning-guide",
     "diagnostic-help-link"
   ],
-  "serverSha256": "ad00e12f57d1c398105b67cd251890c68f3400e75313d9cdf56df63305e755d9",
+  "serverSha256": "73026490ba3792c19f79d83bac02af36804d8b5a6efd7729d274e0b62b8c6a8c",
   "sdkSha256": "05e7c10e5e9d9f774caafaef4d9fe4566b23099b02583e79c0f02ee418e5ed4d",
   "referenceServerSha256": "f08545b169d7824ddf845498ac462f91fecad0b7082a0740dc8df3b9efda0d6f",
-  "firstHoverMs": 3002,
-  "diagnosticsClearMs": 207,
+  "firstHoverMs": 2893,
+  "diagnosticsClearMs": 121,
   "diskDigest": "afda90eae1664294978f92dbefc9f4267061d690c8ecc2857b0b26a301a54724",
   "bufferDigest": "932e11b483e62edd149432aaad6e827d53138b1830f2aa972e1dec2859a72f95",
-  "vsixSha256": "ba42d27d6a5c8f27e57890976039c9b714ec28fd57bdc5b273388d1a63e28fa4"
+  "vsixSha256": "d1fe69efe661e054576a7ae2d2e389c864b5413b3c2012723ddc71a7cca21454"
 }

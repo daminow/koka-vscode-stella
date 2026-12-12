@@ -74,6 +74,13 @@ function clientOptions(folder, scope, signal, errorsUri) {
         if (!isSupported(document) || token.isCancellationRequested || document.version !== version) return undefined;
         return result?.filter(entry => entry.uri.toString() === document.uri.toString());
       },
+      async provideCodeActions(document, range, context, token, next) {
+        if (!isSupported(document)) return undefined;
+        const version = document.version;
+        const result = await next(document, range, context, token);
+        if (!isSupported(document) || token.isCancellationRequested || document.version !== version) return undefined;
+        return result;
+      },
       workspace: {
         didChangeWorkspaceFolders: async () => {},
       },

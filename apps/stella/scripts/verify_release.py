@@ -180,11 +180,29 @@ with tempfile.TemporaryDirectory() as temp:
         ['node', str(ipc_test), str(historical_path), '--legacy'], timeout=70))
     require(historical['hoverNat'] is None and historical['hoverBool'] is None
             and historical['diagnostics']['wrong-type'] == [], 'Historical compatibility observations changed')
+playground_hash = sha((release/'stella-playground.html').read_bytes())
+curriculum = read_json(root/'apps/stella/playground/curriculum.json')
+browser_checks = {'offline-file', 'visible-hint', 'incorrect-solution', 'diagnostic-navigation',
+                  'all-exercise-solutions', 'reset-and-undo', 'draft-and-progress-after-reload',
+                  'local-download', 'evaluation-budget', 'input-byte-budget', 'stale-results-refused',
+                  'mobile-layout', 'no-network'}
+playground = {}
+for engine, receipt in (('chromium', 'playground-browser.json'), ('webkit', 'playground-webkit.json'),
+                        ('firefox', 'playground-firefox.json')):
+    report = read_json(release/receipt)
+    require(report['htmlSha256'] == playground_hash and report['exerciseCount'] == len(curriculum)
+            and browser_checks <= set(report['checks']), 'Stale or incomplete browser test ' + engine)
+    playground[engine] = report
+for report in (ipc, compatible):
+    require('max-bytes-and-recovery' in report['treeChecks']
+            and {'known-diagnostic', 'same-file-edit', 'unknown-diagnostic', 'unsaved-edit', 'closed'}
+            <= set(report['codeActionChecks']), 'Incomplete editor safety checks')
 platforms = ['darwin-arm64'] if args.macos_only else ['darwin-arm64', 'win32-x64']
 result = {'verifiedPlatforms': platforms, 'stellaVsix':vsix_hash,
           'checker': sha(checker.read_bytes()), 'terms': terms_hash, 'lessons': check_result, 'client':sha(client), 'server':sha(server), 'sdk':sdk_hash, 'serverSdk':s1_hash,
           'hosts':checks, 'packagedServer':ipc, 'referenceDefinitionsWithPackagedTypes':compatible,
           'historicalReference': {'vsixSha256': reference_hash, 'serverSha256': sha(reference_server),
                                   'typeAcceptance': 'unmet', 'ipc': historical}}
+result['playground'] = playground
 (release/'acceptance.json').write_text(json.dumps(result,indent=2)+'\n')
 print('Release archives, installed hosts and packaged server match.')

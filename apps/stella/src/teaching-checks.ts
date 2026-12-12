@@ -8,8 +8,10 @@ export function addTeachingChecks(services: StellaServices) {
   const infer = Inference.inferType.bind(Inference);
   const conflictingReturns = new WeakMap<object, Set<string>>();
 
-  function inCore(node: AstNode) {
-    return AstUtils.getContainerOfType(node, isProgram)?.extensions.length === 0;
+  function supportsPrimitiveChecks(node: AstNode) {
+    const program = AstUtils.getContainerOfType(node, isProgram);
+    return program?.extensions.every(extension =>
+      extension.extensionNames.every(name => name === '#multiparameter-functions')) === true;
   }
   function primitive(node: AstNode | undefined) {
     const type = node && Inference.inferType(node);
@@ -18,7 +20,7 @@ export function addTeachingChecks(services: StellaServices) {
     return name === 'Nat' || name === 'Bool' ? {type, name} : undefined;
   }
   function branches(node: If) {
-    if (!inCore(node)) return undefined;
+    if (!supportsPrimitiveChecks(node)) return undefined;
     const first = primitive(node.thenExpr);
     const second = primitive(node.elseExpr);
     return first && second ? {first, second} : undefined;
@@ -33,7 +35,7 @@ export function addTeachingChecks(services: StellaServices) {
   };
 
   function argument(node: AstNode, expected: string | undefined, name: string, accept: ValidationAcceptor) {
-    if (!inCore(node)) return;
+    if (!supportsPrimitiveChecks(node)) return;
     const actual = primitive(node);
     if (actual && expected && actual.name !== expected) {
       accept('error', `${name} expects ${expected} here, but the argument has type ${actual.name}. Check its parameter type.`,

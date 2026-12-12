@@ -1,5 +1,5 @@
-import { createHash } from 'node:crypto';
 import type { DefaultSharedModuleContext } from 'langium/lsp';
+import { DiagnosticSeverity } from 'vscode-languageserver-types';
 import { createStellaServices } from '../.tmp/upstream/src/language/stella-module.js';
 import { explainDiagnostic } from './diagnostics.cjs';
 import { addTeachingChecks } from './teaching-checks.js';
@@ -9,12 +9,14 @@ const parserNestingLimit = 64;
 
 export function createAnalyzer(context: DefaultSharedModuleContext) {
   const {shared, Stella} = createStellaServices(context);
-  const overBudget = new WeakMap<object, string>();
+  const overBudget = new WeakMap<object, string | undefined>();
+  const encoder = new TextEncoder();
   // Check real tokens before entering the recursive upstream parser.
   const parser = Stella.parser.LangiumParser;
   const parseDocument = parser.parse.bind(parser);
   parser.parse = function(input, options) {
-    let exhausted = false;
+    const tooLarge = input.length > maximumDocumentBytes || encoder.encode(input).length > maximumDocumentBytes;
+    let exhausted = tooLarge;
     let openDelimiters = 0;
     for (let index = 0; !exhausted && openDelimiters <= parserNestingLimit && index < input.length; index++) {
       if ('([{'.includes(input[index])) openDelimiters++;
@@ -34,7 +36,7 @@ export function createAnalyzer(context: DefaultSharedModuleContext) {
       }
     }
     const result = parseDocument('', options);
-    overBudget.set(result, createHash('sha256').update(input, 'utf8').digest('hex'));
+    overBudget.set(result, tooLarge ? undefined : input);
     for (const error of result.parserErrors) error.message = 'Document exceeds the Stella parser budget.';
     return result;
   };
@@ -44,6 +46,13 @@ export function createAnalyzer(context: DefaultSharedModuleContext) {
   const validate = validator.validateDocument.bind(validator);
   validator.validateDocument = async (...args) => {
     const document = args[0];
+    if (overBudget.has(document.parseResult)) {
+      return [{
+        code: 'STELLA_INPUT_LIMIT', severity: DiagnosticSeverity.Error, source: 'stella',
+        message: 'Document exceeds the Stella parser budget.',
+        range: {start: {line: 0, character: 0}, end: {line: 0, character: 0}},
+      }];
+    }
     conflictingReturns.delete(document);
     const diagnostics = (await validate(...args)).map(explainDiagnostic);
     const branches = conflictingReturns.get(document);

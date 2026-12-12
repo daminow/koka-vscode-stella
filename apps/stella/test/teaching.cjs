@@ -54,6 +54,9 @@ try {
   assert.equal(results[3].diagnostics.length, 1);
   const good = fixture('matching', 'fn main(x : Bool) -> Nat { return if x then 0 else succ(0) }');
   assert.deepEqual(check([good], 0)[0].diagnostics, []);
+  const twoInputs = fixture('two-inputs', 'extend with #multiparameter-functions;\n' +
+    'fn main(power : Bool, alert : Bool) -> Bool { return if power then alert else false }');
+  assert.deepEqual(check([twoInputs], 0)[0].diagnostics, []);
   const missing = check([path.join(temporary, 'absent.stella'), first], 2);
   assert.ok(missing[0].error);
   assert.deepEqual(missing[1].diagnostics, []);

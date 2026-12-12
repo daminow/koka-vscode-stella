@@ -2,19 +2,19 @@
   "verifiedPlatforms": [
     "darwin-arm64"
   ],
-  "stellaVsix": "ba42d27d6a5c8f27e57890976039c9b714ec28fd57bdc5b273388d1a63e28fa4",
-  "checker": "64ad7ee117a370421723c61c5772e299604b9e2e22963dcb0cf448d828eb16a6",
+  "stellaVsix": "d1fe69efe661e054576a7ae2d2e389c864b5413b3c2012723ddc71a7cca21454",
+  "checker": "86ace1a22cab66268ee5c5749d2c65bf48057f098a21c2ca546a4ea859cc0c8c",
   "terms": "b7b5c9f0f8e576834cd32df095c8c26db3c703a13ba1317ad6d87e44907d9482",
   "lessons": {
     "lessons": 3,
     "errorExamples": 6,
-    "localLinks": 22,
+    "localLinks": 23,
     "matchingIf": true,
     "inputFailures": 3,
     "correctedLesson": true
   },
-  "client": "b33e80572830dcac48d0bff03098e15fe50250e5e08632d5080ad789e9ed5d78",
-  "server": "ad00e12f57d1c398105b67cd251890c68f3400e75313d9cdf56df63305e755d9",
+  "client": "9bb4b2603ef36d6ec2e55d15a191b31a63548d387d60e01996dd205197fb06dc",
+  "server": "73026490ba3792c19f79d83bac02af36804d8b5a6efd7729d274e0b62b8c6a8c",
   "sdk": "05e7c10e5e9d9f774caafaef4d9fe4566b23099b02583e79c0f02ee418e5ed4d",
   "serverSdk": "f5ba3c5c9db1f7dc17971aead543aa6a23328039e521a8cc170cb6e8e91d8206",
   "hosts": {
@@ -171,11 +171,18 @@
       "unsaved-edit",
       "closed"
     ],
+    "codeActionChecks": [
+      "known-diagnostic",
+      "same-file-edit",
+      "unknown-diagnostic",
+      "unsaved-edit",
+      "closed"
+    ],
     "boundedTree": {
       "functions": 64,
       "iterations": 15,
       "medianMs": 2,
-      "p95Ms": 4
+      "p95Ms": 12
     },
     "treeChecks": [
       "current",
@@ -186,6 +193,7 @@
       "partial-syntax-recovery",
       "max-depth",
       "max-nodes",
+      "max-bytes-and-recovery",
       "unicode-path",
       "closed"
     ],
@@ -253,11 +261,18 @@
       "unsaved-edit",
       "closed"
     ],
+    "codeActionChecks": [
+      "known-diagnostic",
+      "same-file-edit",
+      "unknown-diagnostic",
+      "unsaved-edit",
+      "closed"
+    ],
     "boundedTree": {
       "functions": 64,
       "iterations": 15,
-      "medianMs": 1,
-      "p95Ms": 2
+      "medianMs": 2,
+      "p95Ms": 7
     },
     "treeChecks": [
       "current",
@@ -268,6 +283,7 @@
       "partial-syntax-recovery",
       "max-depth",
       "max-nodes",
+      "max-bytes-and-recovery",
       "unicode-path",
       "closed"
     ],
@@ -303,6 +319,68 @@
         "definition": true
       },
       "exit": 0
+    }
+  },
+  "playground": {
+    "chromium": {
+      "browser": "158.0.8127.108",
+      "checks": [
+        "offline-file",
+        "visible-hint",
+        "incorrect-solution",
+        "diagnostic-navigation",
+        "all-exercise-solutions",
+        "reset-and-undo",
+        "draft-and-progress-after-reload",
+        "local-download",
+        "evaluation-budget",
+        "input-byte-budget",
+        "stale-results-refused",
+        "mobile-layout",
+        "no-network"
+      ],
+      "exerciseCount": 5,
+      "htmlSha256": "b59ef76bde38e1abb1a51af81574c35b103a85343b37e913c15cf34ed2dfcd05"
+    },
+    "webkit": {
+      "browser": "26.0",
+      "checks": [
+        "offline-file",
+        "visible-hint",
+        "incorrect-solution",
+        "diagnostic-navigation",
+        "all-exercise-solutions",
+        "reset-and-undo",
+        "draft-and-progress-after-reload",
+        "local-download",
+        "evaluation-budget",
+        "input-byte-budget",
+        "stale-results-refused",
+        "mobile-layout",
+        "no-network"
+      ],
+      "exerciseCount": 5,
+      "htmlSha256": "b59ef76bde38e1abb1a51af81574c35b103a85343b37e913c15cf34ed2dfcd05"
+    },
+    "firefox": {
+      "browser": "157.0",
+      "checks": [
+        "offline-file",
+        "visible-hint",
+        "incorrect-solution",
+        "diagnostic-navigation",
+        "all-exercise-solutions",
+        "reset-and-undo",
+        "draft-and-progress-after-reload",
+        "local-download",
+        "evaluation-budget",
+        "input-byte-budget",
+        "stale-results-refused",
+        "mobile-layout",
+        "no-network"
+      ],
+      "exerciseCount": 5,
+      "htmlSha256": "b59ef76bde38e1abb1a51af81574c35b103a85343b37e913c15cf34ed2dfcd05"
     }
   }
 }

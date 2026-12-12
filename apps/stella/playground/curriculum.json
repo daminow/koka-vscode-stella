@@ -1,0 +1,81 @@
+[
+  {
+    "id": "turnstile",
+    "title": "Умный турникет",
+    "topic": "Bool и условие",
+    "task": "Параметр busy сообщает, занят ли проход. Верни true, если проход свободен, и false, если занят.",
+    "starter": "language core;\n\nfn main(busy : Bool) -> Bool {\n  return busy\n}\n",
+    "hint": "Попробуй if busy then … else …. Какая ветка должна вернуть true?",
+    "solution": "language core;\n\nfn main(busy : Bool) -> Bool {\n  return if busy then false else true\n}\n",
+    "cases": [{"input": true, "expected": false}, {"input": false, "expected": true}]
+  },
+  {
+    "id": "elevator",
+    "title": "Лифт на два этажа",
+    "topic": "Nat и вызов функции",
+    "task": "Лифт поднимается строго на два этажа. Получи номер текущего этажа n и верни номер этажа назначения.",
+    "starter": "language core;\n\nfn main(n : Nat) -> Nat {\n  return succ(n)\n}\n",
+    "hint": "succ увеличивает число на один. Результат первого вызова можно передать во второй.",
+    "solution": "language core;\n\nfn main(n : Nat) -> Nat {\n  return succ(succ(n))\n}\n",
+    "cases": [{"input": 0, "expected": 2}, {"input": 3, "expected": 5}, {"input": 9, "expected": 11}]
+  },
+  {
+    "id": "signal",
+    "title": "Сигнал станции",
+    "topic": "Исправление типа",
+    "task": "Функция получает заряд. Верни true только при нулевом заряде. Сначала посмотри, почему редактор подчёркивает возвращаемое выражение.",
+    "starter": "language core;\n\nfn main(charge : Nat) -> Bool {\n  return charge\n}\n",
+    "hint": "Nat::iszero принимает Nat, а возвращает Bool.",
+    "solution": "language core;\n\nfn main(charge : Nat) -> Bool {\n  return Nat::iszero(charge)\n}\n",
+    "cases": [{"input": 0, "expected": true}, {"input": 1, "expected": false}, {"input": 8, "expected": false}]
+  },
+  {
+    "id": "queue",
+    "title": "Табло очереди",
+    "topic": "Две функции",
+    "task": "Из состояния 0 табло должно показать 1. Для остальных номеров оно пропускает следующий и показывает n + 2. Вынеси второй случай в advance.",
+    "starter": "language core;\n\nfn advance(n : Nat) -> Nat {\n  return succ(n)\n}\n\nfn main(n : Nat) -> Nat {\n  return advance(n)\n}\n",
+    "hint": "Проверь ноль через Nat::iszero. В ветках используй succ(0) и advance(n).",
+    "solution": "language core;\n\nfn advance(n : Nat) -> Nat {\n  return succ(succ(n))\n}\n\nfn main(n : Nat) -> Nat {\n  return if Nat::iszero(n) then succ(0) else advance(n)\n}\n",
+    "cases": [{"input": 0, "expected": 1}, {"input": 1, "expected": 3}, {"input": 5, "expected": 7}, {"input": 10, "expected": 12}]
+  },
+  {
+    "id": "beacon",
+    "title": "Проверка маяка",
+    "topic": "Два входа и таблица истинности",
+    "task": "Маяк подаёт сигнал, если есть питание и станция в режиме тревоги. Если питание выключено, маяк должен молчать даже в режиме тревоги.",
+    "starter": "language core;\nextend with #multiparameter-functions;\n\nfn main(power : Bool, alert : Bool) -> Bool {\n  return alert\n}\n",
+    "hint": "Разбери случай без питания первым. Если питание есть, верни alert напрямую. Если питания нет, верни false.",
+    "solution": "language core;\nextend with #multiparameter-functions;\n\nfn main(power : Bool, alert : Bool) -> Bool {\n  return if power then alert else false\n}\n",
+    "cases": [
+      {
+        "input": [
+          false,
+          false
+        ],
+        "expected": false
+      },
+      {
+        "input": [
+          false,
+          true
+        ],
+        "expected": false
+      },
+      {
+        "input": [
+          true,
+          false
+        ],
+        "expected": false
+      },
+      {
+        "input": [
+          true,
+          true
+        ],
+        "expected": true
+      }
+    ]
+  }
+]
