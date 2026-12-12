@@ -6,8 +6,11 @@ const MAX_DOCS = 100;
 const MAX_OUTPUT = 2 * MAX_BODY;
 const decoder = new TextDecoder('utf-8', { fatal: true });
 
-function serve({ hover }, { input = process.stdin, output = process.stdout } = {}) {
+function serve({ hover, definition, diagnostics }, { input = process.stdin, output = process.stdout } = {}) {
   if (typeof hover !== 'function') throw new TypeError('hover must be a function');
+  for (const [name, handler] of Object.entries({definition, diagnostics})) {
+    if (handler !== undefined && typeof handler !== 'function') throw new TypeError(name + ' must be a function');
+  }
 
   return new Promise((resolve) => {
     const docs = new Map();
@@ -40,11 +43,8 @@ function serve({ hover }, { input = process.stdin, output = process.stdout } = {
       if (outputBytes === 0) finish(code);
     }
 
-    function send(id, result, error) {
+    function write(message) {
       if (closing !== null) return;
-      const message = { jsonrpc: '2.0', id };
-      if (error) message.error = { code: error[0], message: error[1] };
-      else message.result = result;
       const body = Buffer.from(JSON.stringify(message), 'utf8');
       const frame = Buffer.concat([
         Buffer.from(`Content-Length: ${body.length}\r\n\r\n`, 'ascii'), body
@@ -64,6 +64,48 @@ function serve({ hover }, { input = process.stdin, output = process.stdout } = {
         outputBytes -= frame.length;
         finish(1);
       }
+    }
+
+    function send(id, result, error) {
+      const message = {jsonrpc: '2.0', id};
+      if (error) message.error = {code: error[0], message: error[1]};
+      else message.result = result;
+      write(message);
+    }
+
+    function validPosition(position, lines) {
+      return position && Number.isSafeInteger(position.line) && Number.isSafeInteger(position.character) &&
+        position.line >= 0 && position.line < lines.length &&
+        position.character >= 0 && position.character <= lines[position.line].length;
+    }
+
+    function validRange(range, lines) {
+      return range && validPosition(range.start, lines) && validPosition(range.end, lines) &&
+        (range.start.line < range.end.line ||
+         range.start.line === range.end.line && range.start.character <= range.end.character);
+    }
+
+    function publish(uri, document) {
+      if (!diagnostics) return;
+      let entries = [];
+      if (document) {
+        try {
+          const supplied = diagnostics(document.text);
+          const lines = document.text.split(/\r\n|\n|\r/);
+          if (!Array.isArray(supplied) || supplied.length > 100) throw new TypeError('Invalid diagnostic list');
+          entries = supplied.map(entry => {
+            if (!validRange(entry?.range, lines) || typeof entry.message !== 'string' ||
+                entry.message.length === 0 || entry.message.length > 512) throw new TypeError('Invalid diagnostic');
+            return {range: {start: {line: entry.range.start.line, character: entry.range.start.character},
+              end: {line: entry.range.end.line, character: entry.range.end.character}},
+              message: entry.message, severity: 1};
+          });
+        } catch {
+          write({jsonrpc:'2.0', method:'window/logMessage', params:{type:1, message:'Diagnostics handler failed.'}});
+        }
+      }
+      write({jsonrpc: '2.0', method: 'textDocument/publishDiagnostics',
+        params: {uri, ...(document ? {version: document.version} : {}), diagnostics: entries}});
     }
 
     function badFrame() {
@@ -95,7 +137,7 @@ function serve({ hover }, { input = process.stdin, output = process.stdout } = {
         return;
       }
       if (!hasId && (method === 'initialize' || method === 'shutdown' ||
-                     method === 'textDocument/hover')) return;
+                     method === 'textDocument/hover' || method === 'textDocument/definition')) return;
       if (!initialized && method !== 'initialize') {
         if (hasId) send(id, null, [-32002, 'Server not initialized']);
         return;
@@ -106,6 +148,7 @@ function serve({ hover }, { input = process.stdin, output = process.stdout } = {
           initialized = true;
           send(id, { capabilities: {
             hoverProvider: true,
+            ...(definition ? {definitionProvider: true} : {}),
             textDocumentSync: { openClose: true, change: 1 }
           } });
         }
@@ -126,7 +169,9 @@ function serve({ hover }, { input = process.stdin, output = process.stdout } = {
         if (d && typeof d.uri === 'string' && d.uri.length > 0 &&
             typeof d.text === 'string' && validVersion(d.version) &&
             !docs.has(d.uri) && docs.size < MAX_DOCS) {
-          docs.set(d.uri, { text: d.text, version: d.version });
+          const document = {text: d.text, version: d.version};
+          docs.set(d.uri, document);
+          publish(d.uri, document);
         }
         return;
       }
@@ -139,13 +184,45 @@ function serve({ hover }, { input = process.stdin, output = process.stdout } = {
             changes[0] && typeof changes[0].text === 'string' &&
             !Object.prototype.hasOwnProperty.call(changes[0], 'range') &&
             !Object.prototype.hasOwnProperty.call(changes[0], 'rangeLength')) {
-          docs.set(d.uri, { text: changes[0].text, version: d.version });
+          const document = {text: changes[0].text, version: d.version};
+          docs.set(d.uri, document);
+          publish(d.uri, document);
         }
         return;
       }
       if (method === 'textDocument/didClose' && !hasId) {
         const d = params && params.textDocument;
-        if (d && typeof d.uri === 'string') docs.delete(d.uri);
+        if (d && typeof d.uri === 'string' && docs.delete(d.uri)) publish(d.uri);
+        return;
+      }
+      if (method === 'textDocument/definition' && hasId && definition) {
+        const uri = params?.textDocument?.uri;
+        const position = params?.position;
+        if (typeof uri !== 'string' || !uri || !position) {
+          send(id, null, [-32602, 'Invalid params']);
+          return;
+        }
+        const doc = docs.get(uri);
+        if (!doc) {
+          send(id, null);
+          return;
+        }
+        const lines = doc.text.split(/\r\n|\n|\r/);
+        if (!validPosition(position, lines)) {
+          send(id, null, [-32602, 'Invalid params']);
+          return;
+        }
+        try {
+          const range = definition(doc.text, position.line, position.character);
+          if (range == null) send(id, null);
+          else if (validRange(range, lines)) send(id, {uri, range: {
+            start: {line: range.start.line, character: range.start.character},
+            end: {line: range.end.line, character: range.end.character},
+          }});
+          else throw new TypeError('Invalid definition range');
+        } catch {
+          send(id, null, [-32603, 'Internal error']);
+        }
         return;
       }
       if (method === 'textDocument/hover' && hasId) {

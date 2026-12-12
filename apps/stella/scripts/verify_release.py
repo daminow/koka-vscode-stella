@@ -29,7 +29,10 @@ def require(value, reason):
 manifest = read_json(root/'apps/stella/package.json')
 vsix = release / f"stella-koka-{manifest['version']}.vsix"
 sdk = release/'koka-vscode-sdk-0.1.0.tgz'
-server_sdk = release/'stella-server-sdk-0.1.0.tar.gz'
+server_version = read_json(root/'packages/stella-server-sdk/package.json')['version']
+server_sdk = release/f'stella-server-sdk-{server_version}.tar.gz'
+checker = release/f"stella-check-{manifest['version']}.cjs"
+terms = release/'koka-terms-0.1.0.vsix'
 sdk_hash = sha(sdk.read_bytes())
 vsix_hash = sha(vsix.read_bytes())
 s1_hash = sha(server_sdk.read_bytes())
@@ -43,6 +46,11 @@ with zipfile.ZipFile(vsix) as z:
     require(build['sdkSha256'] == sdk_hash, 'Incorrect SDK in VSIX')
     for name in build['modules']:
         require('extension/dist/koka/' + name in z.namelist(), 'Missing Koka runtime module')
+    guide_root = root/'docs/ru/stella'
+    for name in ('README.md', '01-first.md', '02-return-type.md', '03-names.md', 'errors.md',
+                 'lessons/01-first.stella', 'lessons/02-return-type.stella', 'lessons/03-names.stella'):
+        require(z.read('extension/assets/learn/'+name) == (guide_root/name).read_bytes(),
+                'The bundled lesson differs from the student guide: ' + name)
     for name in z.namelist():
         require(not re.search(r'(^|/)(node_modules|\.git|\.env)(/|$)|\.kki$|\.map$', name), 'Development file in VSIX')
 
@@ -78,8 +86,9 @@ for name, expected in [('target','1.150.0'), ('lower','1.110.1'), ('restricted',
     checks[name] = data['checks']
 
 symbol_references = {'symbol-references', 'symbol-references-unsaved'}
+teaching_checks = {'first-lesson-hover', 'offline-learning-guide', 'diagnostic-help-link'}
 for name in ('target', 'lower', 'reference-compatible-target', 'reference-compatible-lower'):
-    require(symbol_references <= set(checks[name]), 'Missing installed symbol reference checks ' + name)
+    require((symbol_references | teaching_checks) <= set(checks[name]), 'Missing installed learning checks ' + name)
 if not args.macos_only:
     for version in ('1.110.1', '1.150.0'):
         for profile in ('bundled', 'restricted', 'reference'):
@@ -96,13 +105,27 @@ if not args.macos_only:
                         and {'restricted-start-refused', 'zero-server-processes'} <= observed,
                         'Restricted server was not checked ' + name)
             else:
-                require(data['trusted'] is True and (language_checks | symbol_references) <= observed
+                require(data['trusted'] is True and (language_checks | symbol_references | teaching_checks) <= observed
                         and data['diskDigest'] != data['bufferDigest'], 'Missing Windows language checks ' + name)
                 if profile == 'reference':
                     require(data['referenceServerSha256'] == sha(packed_reference)
                             and {'reference-definitions-with-packaged-types', 'reference-definition-unsaved-restart'} <= observed,
                             'Missing Windows reference server checks ' + name)
             checks[name] = data['checks']
+
+check_result = json.loads(subprocess.check_output(
+    ['node', str(root/'apps/stella/test/teaching.cjs'), str(checker)], timeout=40))
+require(check_result['lessons'] == 3 and check_result['errorExamples'] >= 6 and
+        check_result['correctedLesson'] and check_result['matchingIf'], 'Incomplete lesson validation')
+terms_build = read_json(release/'terms-build.json')
+terms_hash = sha(terms.read_bytes())
+require(terms_build['vsixSha256'] == terms_hash and terms_build['clientSdkSha256'] == sdk_hash
+        and terms_build['serverSdkSha256'] == s1_hash, 'The Terms build used a different package')
+for name, version in (('lower','1.110.1'), ('target','1.150.0')):
+    terms_host = read_json(release/f'terms-host-{name}.json')
+    require(terms_host['vsixSha256'] == terms_hash and terms_host['version'] == version
+            and set(terms_host['checks']) == {'hover', 'definition', 'diagnostics', 'unsaved-edit'},
+            'Incomplete Terms host result ' + name)
 
 lifecycle = read_json(root/'outputs/stella-lifecycle-host.json')
 require(lifecycle['extensionSha256'] == sha(client) and lifecycle['sdkSha256'] == sdk_hash and lifecycle['status']=='passed', 'Stale lifecycle receipt')
@@ -149,6 +172,8 @@ with tempfile.TemporaryDirectory() as temp:
                          'outside-workspace', 'unsaved-edit', 'closed'}
     for report in (ipc, compatible):
         require(set(report['symbolReferenceChecks']) == symbol_ipc_checks, 'Missing symbol reference IPC checks')
+        require(set(report['completionChecks']) == {'local-binding', 'excluded-binding-from-another-function'},
+                'Missing contextual completion checks')
     require(set(compatible['referenceChecks']) == {'bounded-concurrency', 'outside-workspace-refused'},
             'Missing reference server IPC checks')
     historical = json.loads(subprocess.check_output(
@@ -156,7 +181,8 @@ with tempfile.TemporaryDirectory() as temp:
     require(historical['hoverNat'] is None and historical['hoverBool'] is None
             and historical['diagnostics']['wrong-type'] == [], 'Historical compatibility observations changed')
 platforms = ['darwin-arm64'] if args.macos_only else ['darwin-arm64', 'win32-x64']
-result = {'verifiedPlatforms': platforms, 'stellaVsix':vsix_hash, 'client':sha(client), 'server':sha(server), 'sdk':sdk_hash, 'serverSdk':s1_hash,
+result = {'verifiedPlatforms': platforms, 'stellaVsix':vsix_hash,
+          'checker': sha(checker.read_bytes()), 'terms': terms_hash, 'lessons': check_result, 'client':sha(client), 'server':sha(server), 'sdk':sdk_hash, 'serverSdk':s1_hash,
           'hosts':checks, 'packagedServer':ipc, 'referenceDefinitionsWithPackagedTypes':compatible,
           'historicalReference': {'vsixSha256': reference_hash, 'serverSha256': sha(reference_server),
                                   'typeAcceptance': 'unmet', 'ipc': historical}}

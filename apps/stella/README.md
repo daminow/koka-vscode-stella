@@ -4,6 +4,9 @@ Install the Stella VSIX with **Extensions → … → Install from VSIX**. Open 
 
 The grammar and snippets work in restricted mode. Semantic features require a trusted local desktop workspace. The coverage follows the bundled Stella implementation. The server checks the version and content digest of the active document before returning a tree. A change invalidates previous selections. Use **Stella: Refresh Syntax Tree** to request the current version.
 
+## Learn Stella
+
+Run **Stella: Open Learning Guide** from the Command Palette for three short lessons and the error guide. Error codes in **Problems** open the included explanations. The status item opens actions for a missing folder, Restricted Mode or a server failure.
 
 ## Find All References
 

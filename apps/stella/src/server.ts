@@ -6,7 +6,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { realpathSync } from 'node:fs';
 import { TextDocument } from 'vscode-languageserver-textdocument';
-import { createStellaServices } from '../.tmp/upstream/src/language/stella-module.js';
+import { createAnalyzer, maximumDocumentBytes } from './analyzer.js';
 import { workspaceScope } from './scope.cjs';
 import { referenceDefinition } from './reference-definition.js';
 
@@ -52,7 +52,7 @@ class ScopedFiles extends NodeFileSystemProvider {
   }
 }
 
-const {shared, Stella} = createStellaServices({connection, fileSystemProvider: () => new ScopedFiles()});
+const {shared, overBudget} = createAnalyzer({connection, fileSystemProvider: () => new ScopedFiles()});
 const modified = () => new ResponseError(LSPErrorCodes.ContentModified, 'Content modified');
 if (process.env.STELLA_DEFINITIONS === 'reference-0.1.3') {
   const registerDefinition = connection.onDefinition.bind(connection);
@@ -90,40 +90,8 @@ connection.onReferences = handler => registerReferences(async (params, cancel, p
     location.uri === normalized && scope.contains(location.uri)) : locations;
 });
 
-const limits = {inputBytes: 1024 * 1024, outputBytes: 2 * 1024 * 1024, nodes: 10000, depth: 128};
-const parserNestingLimit = 64;
+const limits = {inputBytes: maximumDocumentBytes, outputBytes: 2 * 1024 * 1024, nodes: 10000, depth: 128};
 const activeTrees = new Set<string>();
-
-// Filter pathological nesting before entering the third-party recursive parser.
-// Lexing discards comments, so delimiter characters inside comments do not count.
-const parser = Stella.parser.LangiumParser;
-const parseDocument = parser.parse.bind(parser);
-const overBudget = new WeakMap<object, string>();
-parser.parse = function(input, options) {
-  let exhausted = false;
-  let openDelimiters = 0;
-  for (let index = 0; !exhausted && openDelimiters <= parserNestingLimit && index < input.length; index++) {
-    if ('([{'.includes(input[index])) openDelimiters++;
-  }
-  if (!exhausted && openDelimiters > parserNestingLimit) {
-    let nesting = 0;
-    for (const token of Stella.parser.Lexer.tokenize(input).tokens) {
-      if (token.image === '(' || token.image === '[' || token.image === '{') nesting++;
-      if (token.image === ')' || token.image === ']' || token.image === '}') nesting = Math.max(0, nesting - 1);
-      if (nesting > parserNestingLimit) { exhausted = true; break; }
-    }
-  }
-  if (!exhausted) {
-    try { return parseDocument(input, options); }
-    catch (error) {
-      if (!(error instanceof RangeError) || !/call stack/i.test(error.message)) throw error;
-    }
-  }
-  const result = parseDocument('', options);
-  overBudget.set(result, createHash('sha256').update(input, 'utf8').digest('hex'));
-  for (const error of result.parserErrors) error.message = 'Document exceeds the Stella parser budget.';
-  return result;
-};
 
 interface TreeNode {
   kind: string;

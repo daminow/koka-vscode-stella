@@ -281,7 +281,7 @@ function createSyntaxTree({owner, documents, workbench, sessions, koka, restart}
     if (timer) clearTimeout(timer);
     timer = setTimeout(() => {
       timer = undefined;
-      refresh().catch(() => {});
+      if (view.visible) refresh().catch(() => {});
     }, 100);
   }
 
@@ -295,7 +295,13 @@ function createSyntaxTree({owner, documents, workbench, sessions, koka, restart}
     });
   }
 
-  owner.use(view.onDidChangeVisibility((event) => { if (event.visible) schedule(); }));
+  owner.use(view.onDidChangeVisibility((event) => {
+    if (event.visible) schedule();
+    else {
+      clearTimeout(timer);
+      timer = undefined;
+    }
+  }));
   owner.use(vscode.window.onDidChangeActiveTextEditor(() => {
     invalidate();
     schedule();

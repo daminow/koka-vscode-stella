@@ -43,6 +43,8 @@ if __name__ == '__main__':
     for fixture in ('identity.stella', 'references.stella'):
         source = (ROOT / 'test/fixtures' / fixture).read_bytes()
         (workspace / fixture).write_bytes(source.replace(b'\r\n', b'\n'))
+    lesson = ROOT.parents[1] / 'docs/ru/stella/lessons/01-first.stella'
+    (workspace / '01-first.stella').write_bytes(lesson.read_bytes())
     if args.restricted:
         (workspace / 'restricted').touch()
     if args.reference_definitions:

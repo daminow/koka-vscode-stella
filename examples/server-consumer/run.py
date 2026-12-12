@@ -68,7 +68,7 @@ def main():
         raise ValueError(f'Expected Koka {VERSION}')
     folder = args.work_dir.resolve()
     folder.mkdir(parents=True, exist_ok=False)
-    archive = args.archive.resolve() if args.archive else folder / 'stella-server-sdk-0.1.0.tar.gz'
+    archive = args.archive.resolve() if args.archive else folder / ('stella-server-sdk-' + json.loads((SDK/'package.json').read_text())['version'] + '.tar.gz')
     if not args.archive:
         pack(archive)
     archive_hash = digest(archive)

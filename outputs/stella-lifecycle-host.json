@@ -20,13 +20,13 @@
       "responseBytes": 2097152,
       "nodes": 10000,
       "depth": 128,
-      "wideRoundTripMs": 13
+      "wideRoundTripMs": 150
     },
     "editReopenAndCloseBeforeRetry": "passed",
     "baselineDiagnosticConvergence": "passed"
   },
   "status": "passed",
-  "extensionSha256": "78071d85cc17402b129210b8afe5cd96a8195d10e8ebdf609904b094ee0c348d",
+  "extensionSha256": "b33e80572830dcac48d0bff03098e15fe50250e5e08632d5080ad789e9ed5d78",
   "fixtureServerSha256": "982412f36379037912254be0c151872c89eef477be244a99b457fa55de2a9346",
   "sdkSha256": "05e7c10e5e9d9f774caafaef4d9fe4566b23099b02583e79c0f02ee418e5ed4d",
   "hostExitCode": 0

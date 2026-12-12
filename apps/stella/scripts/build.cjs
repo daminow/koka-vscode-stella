@@ -80,6 +80,13 @@ async function build(stage) {
     ['LICENSE', 'Stella-LICENSE.txt'],
   ]) fs.copyFileSync(path.join(upstream, src), path.join(assets, dest));
 
+  for (const file of ['README.md', '01-first.md', '02-return-type.md', '03-names.md', 'errors.md',
+    'lessons/01-first.stella', 'lessons/02-return-type.stella', 'lessons/03-names.stella']) {
+    const target = path.join(assets, 'learn', file);
+    fs.mkdirSync(path.dirname(target), {recursive: true});
+    fs.copyFileSync(path.resolve(root, '../../docs/ru/stella', file), target);
+  }
+
   const compiler = process.env.KOKA_COMPILER || 'koka';
   const version = execFileSync(compiler, ['--version'], {encoding: 'utf8'});
   if (!/^\s*Koka\s+(?:version\s+)?v?3\.2\.9\b/im.test(version)) throw Error('Expected Koka 3.2.9');
@@ -101,7 +108,7 @@ async function build(stage) {
       build.onResolve({filter: /^langium$/}, () => ({path: path.join(root, 'node_modules/langium/lib/index.js')}));
     },
   };
-  const bundle = await esbuild.build({...options, plugins: [sharedLangium], entryPoints: {server: 'src/server.ts', extension: 'src/extension.cjs'},
+  const bundle = await esbuild.build({...options, plugins: [sharedLangium], entryPoints: {server: 'src/server.ts', extension: 'src/extension.cjs', 'stella-check': 'src/check.ts'},
     format: 'cjs', outdir: output, outExtension: {'.js': '.cjs'}, external: ['vscode'],
     alias: {'@koka-vscode/sdk': path.join(sdk, 'package', 'host.cjs')}, metafile: true});
   collectLicenses(bundle.metafile.inputs, assets);

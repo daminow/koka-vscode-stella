@@ -30,6 +30,7 @@ exports.run = async () => {
     report.serverSha256 = hash(fs.readFileSync(path.join(extension.extensionPath, 'dist/server.cjs')));
     report.sdkSha256 = JSON.parse(fs.readFileSync(path.join(extension.extensionPath, 'dist/build.json'))).sdkSha256;
     passed('installed-extension');
+    const openedAt = performance.now();
     const uri = vscode.Uri.joinPath(root, 'identity.stella');
     const doc = await vscode.workspace.openTextDocument(uri);
     let editor = await vscode.window.showTextDocument(doc);
@@ -105,6 +106,20 @@ exports.run = async () => {
       await vscode.commands.executeCommand('workbench.action.files.revert');
       return;
     }
+    await until('first Nat hover', async () => /\bNat\b/.test(await hover(1, a.split('\n')[1].lastIndexOf('n'))));
+    report.firstHoverMs = Math.round(performance.now() - openedAt);
+    const firstLesson = vscode.Uri.joinPath(root, '01-first.stella');
+    const firstDoc = await vscode.workspace.openTextDocument(firstLesson);
+    await vscode.window.showTextDocument(firstDoc);
+    assert.equal(firstDoc.languageId, 'stella');
+    const exampleLine = firstDoc.lineAt(3).text;
+    const argument = new vscode.Position(3, exampleLine.indexOf('succ(n)') + 'succ('.length);
+    await until('first lesson type', async () => {
+      const results = await vscode.commands.executeCommand('vscode.executeHoverProvider', firstLesson, argument);
+      return results.some(result => result.contents.some(content => /\bNat\b/.test(typeof content === 'string' ? content : content.value)));
+    });
+    passed('first-lesson-hover');
+    editor = await vscode.window.showTextDocument(doc);
     const referencesUri = vscode.Uri.joinPath(root, 'references.stella');
     const referenceDoc = await vscode.workspace.openTextDocument(referencesUri);
     const referenceEditor = await vscode.window.showTextDocument(referenceDoc);
@@ -129,7 +144,6 @@ exports.run = async () => {
     editor = await vscode.window.showTextDocument(doc);
     passed('symbol-references');
     passed('symbol-references-unsaved');
-    await until('Nat hover', async () => /\bNat\b/.test(await hover(1, a.split('\n')[1].lastIndexOf('n'))));
     const first = await until('first syntax tree', () => api.refresh());
     assert.equal(first.digest, hash(a));
     const replace = async text => {
@@ -138,14 +152,18 @@ exports.run = async () => {
     };
     await replace('language core;\nfn main(flag : Bool) -> Nat { return flag }\n');
     await until('type error', () => vscode.languages.getDiagnostics(uri).some(d =>
-      d.severity === vscode.DiagnosticSeverity.Error && doc.getText(d.range) === 'flag' && /Bool/.test(d.message) && /Nat/.test(d.message)));
+      d.severity === vscode.DiagnosticSeverity.Error && doc.getText(d.range) === 'flag' &&
+      d.code?.value === 'STELLA_RETURN_TYPE' && d.code.target.fsPath.endsWith(path.join('learn', 'errors.md')) &&
+      /Bool/.test(d.message) && /Nat/.test(d.message)));
     passed('type-error-range');
     const b = '// 🦷\r\nlanguage core;\r\nfn main(fresh : Bool) -> Bool { return fresh }\r\n';
+    const fixedAt = performance.now();
     await replace(b);
     const buffer = doc.getText();
     assert.ok(doc.isDirty && buffer.includes('🦷'));
     await assert.rejects(api.select(first.tree));
     await until('diagnostics clear', () => vscode.languages.getDiagnostics(uri).length === 0);
+    report.diagnosticsClearMs = Math.round(performance.now() - fixedAt);
     await api.restart();
     const second = await until('restarted tree', () => api.refresh());
     assert.notEqual(second.session, first.session);
@@ -169,8 +187,12 @@ exports.run = async () => {
     }
     passed('hover-Nat-Bool'); passed('stale-selection-refused'); passed('unsaved-restart'); passed('utf16-tree-selection');
     report.diskDigest = hash(a); report.bufferDigest = hash(buffer);
-    // Restore the disposable editor without saving the unsaved test text.
     await vscode.commands.executeCommand('workbench.action.files.revert');
+    const guide = path.join(extension.extensionPath, 'assets', 'learn', 'README.md');
+    assert.match(fs.readFileSync(guide, 'utf8'), /Начать со Stella/u);
+    await vscode.commands.executeCommand('stellaKoka.openGuide');
+    passed('offline-learning-guide');
+    passed('diagnostic-help-link');
   } catch (e) {
     report.error = String(e.message ?? e); throw e;
   } finally {

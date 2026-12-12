@@ -2,11 +2,21 @@
   "verifiedPlatforms": [
     "darwin-arm64"
   ],
-  "stellaVsix": "4e8b6b927bb24bee8a4ba484371fae9d17145dd9d6c6d45a5f854880472d5e2c",
-  "client": "78071d85cc17402b129210b8afe5cd96a8195d10e8ebdf609904b094ee0c348d",
-  "server": "216c717913ff820af3275e862cdd8126cf179b99cbad08c054d60bf10eee87f2",
+  "stellaVsix": "ba42d27d6a5c8f27e57890976039c9b714ec28fd57bdc5b273388d1a63e28fa4",
+  "checker": "64ad7ee117a370421723c61c5772e299604b9e2e22963dcb0cf448d828eb16a6",
+  "terms": "b7b5c9f0f8e576834cd32df095c8c26db3c703a13ba1317ad6d87e44907d9482",
+  "lessons": {
+    "lessons": 3,
+    "errorExamples": 6,
+    "localLinks": 22,
+    "matchingIf": true,
+    "inputFailures": 3,
+    "correctedLesson": true
+  },
+  "client": "b33e80572830dcac48d0bff03098e15fe50250e5e08632d5080ad789e9ed5d78",
+  "server": "ad00e12f57d1c398105b67cd251890c68f3400e75313d9cdf56df63305e755d9",
   "sdk": "05e7c10e5e9d9f774caafaef4d9fe4566b23099b02583e79c0f02ee418e5ed4d",
-  "serverSdk": "14b9038e62571df6e6488bee9245fdd870652fda42386c8160520bd86e11b44b",
+  "serverSdk": "f5ba3c5c9db1f7dc17971aead543aa6a23328039e521a8cc170cb6e8e91d8206",
   "hosts": {
     "target": [
       "installed-extension",
@@ -14,13 +24,16 @@
       "stella-snippet",
       "one-server-process",
       "definition",
+      "first-lesson-hover",
       "symbol-references",
       "symbol-references-unsaved",
       "type-error-range",
       "hover-Nat-Bool",
       "stale-selection-refused",
       "unsaved-restart",
-      "utf16-tree-selection"
+      "utf16-tree-selection",
+      "offline-learning-guide",
+      "diagnostic-help-link"
     ],
     "lower": [
       "installed-extension",
@@ -28,13 +41,16 @@
       "stella-snippet",
       "one-server-process",
       "definition",
+      "first-lesson-hover",
       "symbol-references",
       "symbol-references-unsaved",
       "type-error-range",
       "hover-Nat-Bool",
       "stale-selection-refused",
       "unsaved-restart",
-      "utf16-tree-selection"
+      "utf16-tree-selection",
+      "offline-learning-guide",
+      "diagnostic-help-link"
     ],
     "restricted": [
       "installed-extension",
@@ -65,6 +81,7 @@
       "one-server-process",
       "definition",
       "reference-definitions-with-packaged-types",
+      "first-lesson-hover",
       "symbol-references",
       "symbol-references-unsaved",
       "type-error-range",
@@ -72,7 +89,9 @@
       "hover-Nat-Bool",
       "stale-selection-refused",
       "unsaved-restart",
-      "utf16-tree-selection"
+      "utf16-tree-selection",
+      "offline-learning-guide",
+      "diagnostic-help-link"
     ],
     "reference-compatible-lower": [
       "installed-extension",
@@ -81,6 +100,7 @@
       "one-server-process",
       "definition",
       "reference-definitions-with-packaged-types",
+      "first-lesson-hover",
       "symbol-references",
       "symbol-references-unsaved",
       "type-error-range",
@@ -88,7 +108,9 @@
       "hover-Nat-Bool",
       "stale-selection-refused",
       "unsaved-restart",
-      "utf16-tree-selection"
+      "utf16-tree-selection",
+      "offline-learning-guide",
+      "diagnostic-help-link"
     ]
   },
   "packagedServer": {
@@ -118,7 +140,7 @@
       "boolean": [],
       "wrong-type": [
         {
-          "message": "While validating the AstNode 'flag', this error is found: The return type of function main is Bool, but the declared return type is Nat\n-> The type 'Bool' is not assignable to the type 'Nat'.",
+          "message": "Function main promises Nat, but returns Bool. Compare the expression after return with the type after ->.",
           "range": {
             "start": {
               "line": 1,
@@ -136,6 +158,10 @@
       "hover": true,
       "definition": true
     },
+    "completionChecks": [
+      "local-binding",
+      "excluded-binding-from-another-function"
+    ],
     "symbolReferenceChecks": [
       "declaration-toggle",
       "separate-bindings",
@@ -148,8 +174,8 @@
     "boundedTree": {
       "functions": 64,
       "iterations": 15,
-      "medianMs": 3,
-      "p95Ms": 41
+      "medianMs": 2,
+      "p95Ms": 4
     },
     "treeChecks": [
       "current",
@@ -192,7 +218,7 @@
       "boolean": [],
       "wrong-type": [
         {
-          "message": "While validating the AstNode 'flag', this error is found: The return type of function main is Bool, but the declared return type is Nat\n-> The type 'Bool' is not assignable to the type 'Nat'.",
+          "message": "Function main promises Nat, but returns Bool. Compare the expression after return with the type after ->.",
           "range": {
             "start": {
               "line": 1,
@@ -214,6 +240,10 @@
       "bounded-concurrency",
       "outside-workspace-refused"
     ],
+    "completionChecks": [
+      "local-binding",
+      "excluded-binding-from-another-function"
+    ],
     "symbolReferenceChecks": [
       "declaration-toggle",
       "separate-bindings",
@@ -226,8 +256,8 @@
     "boundedTree": {
       "functions": 64,
       "iterations": 15,
-      "medianMs": 11,
-      "p95Ms": 30
+      "medianMs": 1,
+      "p95Ms": 2
     },
     "treeChecks": [
       "current",

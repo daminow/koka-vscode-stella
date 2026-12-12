@@ -1,10 +1,12 @@
 {
   "status": "passed",
-  "checkedTextItems": 505,
+  "checkedTextItems": 640,
   "packageSha256": {
-    "stella-koka-0.2.0.vsix": "4e8b6b927bb24bee8a4ba484371fae9d17145dd9d6c6d45a5f854880472d5e2c",
+    "stella-koka-0.3.0.vsix": "ba42d27d6a5c8f27e57890976039c9b714ec28fd57bdc5b273388d1a63e28fa4",
     "koka-vscode-sdk-0.1.0.tgz": "05e7c10e5e9d9f774caafaef4d9fe4566b23099b02583e79c0f02ee418e5ed4d",
-    "stella-server-sdk-0.1.0.tar.gz": "14b9038e62571df6e6488bee9245fdd870652fda42386c8160520bd86e11b44b"
+    "stella-server-sdk-0.2.0.tar.gz": "f5ba3c5c9db1f7dc17971aead543aa6a23328039e521a8cc170cb6e8e91d8206",
+    "stella-check-0.3.0.cjs": "64ad7ee117a370421723c61c5772e299604b9e2e22963dcb0cf448d828eb16a6",
+    "koka-terms-0.1.0.vsix": "b7b5c9f0f8e576834cd32df095c8c26db3c703a13ba1317ad6d87e44907d9482"
   },
   "absoluteOperatorPaths": 0,
   "invisibleControls": 0,

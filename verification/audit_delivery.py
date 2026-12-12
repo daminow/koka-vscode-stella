@@ -11,13 +11,16 @@ ROOT = Path(__file__).resolve().parents[1]
 RELEASE = ROOT / 'outputs/release'
 ACCEPTED = json.loads((RELEASE / 'acceptance.json').read_text())
 VERSION = json.loads((ROOT / 'apps/stella/package.json').read_text())['version']
+SERVER_VERSION = json.loads((ROOT / 'packages/stella-server-sdk/package.json').read_text())['version']
 PACKAGES = {
     f'stella-koka-{VERSION}.vsix': ACCEPTED['stellaVsix'],
     'koka-vscode-sdk-0.1.0.tgz': ACCEPTED['sdk'],
-    'stella-server-sdk-0.1.0.tar.gz': ACCEPTED['serverSdk'],
+    f'stella-server-sdk-{SERVER_VERSION}.tar.gz': ACCEPTED['serverSdk'],
+    f'stella-check-{VERSION}.cjs': ACCEPTED['checker'],
+    'koka-terms-0.1.0.vsix': ACCEPTED['terms'],
 }
 TEXT = {'.md', '.json', '.kk', '.cjs', '.mjs', '.js', '.ts', '.py', '.sh',
-        '.txt', '.xml', '.vsixmanifest', '.stella', '.yaml', '.yml'}
+        '.txt', '.xml', '.vsixmanifest', '.stella', '.terms', '.yaml', '.yml'}
 INVISIBLE = set('\u00ad\u034f\u061c\u200b\u200c\u200d\u2060\ufeff\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069')
 PROVENANCE = re.compile(
     r'(?i)(?:co-authored-by\s*:.*(?:ai|openai|chatgpt|codex|gpt)|'

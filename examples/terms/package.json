@@ -1,0 +1,41 @@
+{
+  "name": "koka-terms",
+  "displayName": "Terms learning example",
+  "version": "0.1.0",
+  "publisher": "stella-koka",
+  "main": "./dist/extension.cjs",
+  "engines": {
+    "vscode": "^1.110.1"
+  },
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "koka-terms",
+        "aliases": [
+          "Terms"
+        ],
+        "extensions": [
+          ".terms"
+        ]
+      }
+    ],
+    "commands": [
+      {
+        "command": "kokaTerms.openGuide",
+        "title": "Terms: Open Quick Start"
+      }
+    ]
+  },
+  "description": "A small language extension built with the Koka client and server SDKs."
+}

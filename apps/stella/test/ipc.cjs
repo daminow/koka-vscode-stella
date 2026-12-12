@@ -122,6 +122,12 @@ async function probe(modulePath, legacy = false, referenceDefinitions = false) {
       for (let i = 0; i < 80 && !diagnostics.has(references.uri); i++) await delay(50);
       assert.deepEqual(ranges(await refs(2, declaration)), [[2, use, use + 5]]);
       assert.deepEqual(ranges(await refs(2, use, true)), [[2, declaration, declaration + 5], [2, use, use + 5]]);
+      const completion = await request('textDocument/completion', position(references, 2, use));
+      const labels = (completion.items ?? completion).map(item => item.label);
+      assert.ok(labels.includes('value'), JSON.stringify(labels));
+      assert.ok(!labels.includes('other'), JSON.stringify(labels));
+      result.completionChecks = ['local-binding', 'excluded-binding-from-another-function'];
+
       assert.deepEqual(await refs(4, 10), []);
       assert.deepEqual(await refs(2, 999), []);
       assert.deepEqual(await request('textDocument/references', {
