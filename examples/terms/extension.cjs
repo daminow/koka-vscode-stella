@@ -2,17 +2,20 @@
 
 const vscode = require('vscode');
 const {LanguageClient, TransportKind} = require('vscode-languageclient/node');
-const {activateOwned, createDocumentScope, createWorkbench} = require('@koka-vscode/sdk');
+const {activateOwned, createDocumentScope, createWorkbench, createEditorHost, runKoka} = require('@koka-vscode/sdk');
 
 let client;
 
 async function activate(context) {
+  const {pathToFileURL} = require('node:url');
+  const guide = await import(pathToFileURL(context.asAbsolutePath('dist/koka/guide_dash_command.mjs')).href);
   const current = activateOwned(context, owner => {
     const workbench = createWorkbench(vscode, owner, createDocumentScope(vscode.window, owner));
-    workbench.command('kokaTerms.openGuide', () => undefined, async () => {
-      const guide = vscode.Uri.joinPath(context.extensionUri, 'README.md');
-      await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(guide));
-    });
+    const guideHost = createEditorHost(vscode, context, owner, 'Terms');
+    workbench.command('kokaTerms.openGuide', () => undefined, () =>
+      runKoka((signal, resolve, reject) => {
+        guide.run(guideHost, signal, resolve, reject);
+      }, {signal:owner.signal}));
     const server = {
       module: context.asAbsolutePath('dist/main.cjs'),
       transport: TransportKind.stdio,

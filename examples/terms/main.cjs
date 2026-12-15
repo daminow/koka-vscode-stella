@@ -24,9 +24,12 @@ async function start() {
     },
     diagnostics(text) {
       const lines = inRange(text);
-      if (lines.length > limits) return [];
+      if (lines.length > limits) return [{
+        message: 'Terms checks up to 200 lines. Split this example to resume analysis.',
+        range: {start: {line: limits, character: 0}, end: {line: limits, character: 0}},
+      }];
       const normalized = lines.join('\n');
-      return lines.flatMap((source, line) => {
+      const issues = lines.flatMap((source, line) => {
         const use = /^\s*use ([A-Za-z_][A-Za-z_0-9]*)\s*$/.exec(source);
         if (!use) return [];
         const message = model.check_line(normalized, line);
@@ -35,6 +38,11 @@ async function start() {
         return [{message, range: {start: {line, character},
           end: {line, character: character + use[1].length}}}];
       });
+      if (issues.length <= 100) return issues;
+      return [...issues.slice(0, 99), {
+        message: 'More diagnostics are available after fixing the first 99.',
+        range: issues[99].range,
+      }];
     },
   });
 }

@@ -22,7 +22,7 @@
 
 ```sh
 npm ci --ignore-scripts
-STELLA_SDK_ARCHIVE=/path/to/koka-vscode-sdk-0.1.0.tgz npm run build
+STELLA_SDK_ARCHIVE=/path/to/koka-vscode-sdk-0.2.0.tgz npm run build
 npm run test:ipc
 npm run package
 node playground/build.cjs

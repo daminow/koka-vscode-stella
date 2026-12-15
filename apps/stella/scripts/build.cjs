@@ -2,7 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const {execFileSync, spawnSync} = require('node:child_process');
+const {execFileSync} = require('node:child_process');
 const {createHash} = require('node:crypto');
 const esbuild = require('esbuild');
 
@@ -37,6 +37,13 @@ function collectLicenses(inputs, assets) {
 // Every package reader resolves current-generation once. A failed build leaves
 // its predecessor readable, including while the next compiler run is in flight.
 function publish(stage) {
+  if (process.platform === 'win32') {
+    // Publishing a text pointer works without Windows symlink privileges.
+    const pointer = path.join(stage, 'new-pointer.txt');
+    fs.writeFileSync(pointer, path.basename(stage));
+    fs.renameSync(pointer, path.join(temp, 'current-generation.txt'));
+    return;
+  }
   const current = path.join(temp, 'current-generation');
   const pointer = path.join(stage, 'new-pointer');
   fs.symlinkSync(stage, pointer);
@@ -60,19 +67,18 @@ function publish(stage) {
 async function build(stage) {
   const assets = path.join(stage, 'assets');
   const output = path.join(stage, 'dist');
-  const archive = process.env.STELLA_SDK_ARCHIVE;
+  const archive = process.env.STELLA_SDK_ARCHIVE || path.resolve(root, '../../outputs/release/koka-vscode-sdk-0.2.0.tgz');
   if (!archive) throw Error('Set STELLA_SDK_ARCHIVE to the packaged Koka SDK');
   const checksum = digest(fs.readFileSync(archive));
   const sdk = path.join(temp, 'sdk-' + checksum);
-  run('python3', [path.join(__dirname, 'prepare_sdk.py'), archive, sdk]);
-  const prepare = [path.join(__dirname, 'prepare_upstream.py')];
-  if (process.env.STELLA_SOURCE_ARCHIVE) prepare.push('--archive', process.env.STELLA_SOURCE_ARCHIVE);
-  run('python3', prepare);
+  const {prepareSdk, prepareUpstream, prepareReference} = await import('./prepare.mjs');
+  await prepareSdk(archive, sdk, checksum);
+  await prepareUpstream(process.env.STELLA_SOURCE_ARCHIVE || path.resolve(root, '../../inputs/stella-source-313051f.tar.gz'), upstream);
 
-  run(path.join(root, 'node_modules', '.bin', 'langium'), ['generate', '--mode=production'], upstream);
+  run(process.execPath, [path.join(root, 'node_modules/langium-cli/bin/langium.js'), 'generate', '--mode=production'], upstream);
   fs.mkdirSync(assets, {recursive: true});
   fs.mkdirSync(output, {recursive: true});
-  run('python3', [path.join(__dirname, 'prepare_reference.py'), output, assets]);
+  prepareReference(output, assets);
   for (const [src, dest] of [
     ['syntaxes/stella.tmLanguage.json', 'stella.tmLanguage.json'],
     ['snippets/snippets.json', 'snippets.json'],
@@ -87,14 +93,13 @@ async function build(stage) {
     fs.copyFileSync(path.resolve(root, '../../docs/ru/stella', file), target);
   }
 
-  const compiler = process.env.KOKA_COMPILER || 'koka';
-  const version = execFileSync(compiler, ['--version'], {encoding: 'utf8'});
-  if (!/^\s*Koka\s+(?:version\s+)?v?3\.2\.9\b/im.test(version)) throw Error('Expected Koka 3.2.9');
+  const {resolveCompiler} = await import('../../../tools/compiler.mjs');
+  const compiler = resolveCompiler();
   const generated = path.join(stage, 'compiler');
   run(compiler, ['--target=jsnode', '-j1', '-O2', '-v0', '--library',
     '--include=' + path.join(root, 'src'), '--include=' + path.join(sdk, 'package'),
     '--outputdir=' + generated, path.join(root, 'src', 'outline.kk')]);
-  const options = {absWorkingDir: root, bundle: true, platform: 'node', target: 'node20', legalComments: 'eof'};
+  const options = {absWorkingDir: root, preserveSymlinks: true, bundle: true, platform: 'node', target: 'node20', legalComments: 'eof'};
   // Koka's runtime relies on ES module initialization order across cycles.
   const runtime = path.join(output, 'koka');
   fs.mkdirSync(runtime, {recursive: true});
@@ -119,22 +124,22 @@ async function build(stage) {
   publish(stage);
 }
 fs.mkdirSync(temp, {recursive: true});
-if (process.argv[2] === '--with-build-lock') {
-  const stage = fs.mkdtempSync(path.join(temp, 'generation-'));
-  build(stage).catch(error => {
-    fs.rmSync(stage, {recursive: true, force: true});
+// A listening socket is an OS-owned lock, released even when the process dies.
+const net = require('node:net');
+const port = 35000 + (parseInt(digest(fs.realpathSync(root)).slice(0, 6), 16) % 20000);
+const lock = net.createServer(socket => socket.destroy());
+lock.on('error', error => {
+  console.error(error.code === 'EADDRINUSE' ? 'Another build is active or the build port is occupied.' : error.message);
+  process.exitCode = 1;
+});
+lock.listen(port, '127.0.0.1', async () => {
+  let stage;
+  try {
+    stage = fs.mkdtempSync(path.join(temp, 'generation-'));
+    await build(stage);
+  } catch (error) {
+    if (stage) fs.rmSync(stage, {recursive:true, force:true});
     console.error(error.message);
     process.exitCode = 1;
-  });
-} else {
-  // The generator writes shared parser sources. Hold an OS-released advisory lock
-  // across generation and publication so two builds cannot interleave these files.
-  const wrapper = 'import fcntl,subprocess,sys\n' +
-    'with open(sys.argv[1], "a") as lock:\n' +
-    ' fcntl.flock(lock, fcntl.LOCK_EX)\n' +
-    ' sys.exit(subprocess.call(sys.argv[2:]))';
-  const child = spawnSync('python3', ['-c', wrapper, path.join(temp, 'build.lock'),
-    process.execPath, __filename, '--with-build-lock'], {stdio:'inherit'});
-  if (child.error) throw child.error;
-  process.exitCode = child.status ?? 1;
-}
+  } finally {lock.close();}
+});

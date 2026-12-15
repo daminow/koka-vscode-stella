@@ -5,7 +5,7 @@
 Из папки примера запусти с Koka 3.2.9, Node.js 22 и Python 3.12 или выше:
 
 ```sh
-python3 run.py --work-dir .tmp/acceptance --archive ../../outputs/release/stella-server-sdk-0.2.0.tar.gz
+node check.mjs
 ```
 
 Папка результата должна быть новой. В ней появятся две сборки и `evidence.json` с SHA-256 SDK и результатами запросов. Чтобы начать с собственного LSP-клиента, запусти `node .tmp/acceptance/original/main.cjs` через его stdio-транспорт.

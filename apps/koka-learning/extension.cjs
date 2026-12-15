@@ -2,7 +2,7 @@
 
 const {pathToFileURL} = require('node:url');
 const vscode = require('vscode');
-const {activateOwned, createDocumentScope, createWorkbench, StaleResultError} = require('./sdk/host.cjs');
+const {activateOwned, createDocumentScope, createWorkbench, StaleResultError, createEditorHost, runKoka} = require('./sdk/host.cjs');
 const {signatureFromHovers, explainSignature} = require('./signature.cjs');
 
 async function activate(context) {
@@ -42,10 +42,12 @@ async function activate(context) {
       output.show(true);
       return summary;
     });
-    workbench.command('kokaLearning.guide', () => undefined, async () => {
-      const uri = vscode.Uri.joinPath(context.extensionUri, 'README.md');
-      await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri));
-    });
+    const guideHost = createEditorHost(vscode, context, owner, 'Koka Learning');
+    workbench.command('kokaLearning.guide', () => undefined, () =>
+      runKoka((signal, resolve, reject) => {
+        notes.open_guide_command(guideHost, signal, resolve, reject);
+      }, {signal:owner.signal}));
+
   });
 }
 

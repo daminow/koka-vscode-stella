@@ -10,7 +10,7 @@ Produce small, readable modules that compile and behave correctly on the selecte
 
 For this project the user requires the latest stable Koka release. Check the official [latest release](https://github.com/koka-lang/koka/releases/latest), then compare the installed compiler, project pin, and standard library. Never infer the compiler version from the editor extension version.
 
-Run `scripts/check_toolchain.py --compiler <executable> --expected <project-version>`. It reports mismatches without installing or editing anything. An offline run checks the pin only and must not be described as verifying latest. If no project pin exists, resolve the stable release first, record it, then validate the compiler.
+Run `node scripts/check-toolchain.mjs --compiler <executable> --expected <project-version>`. It reports mismatches without installing or editing anything. An offline run checks the pin only and must not be described as verifying latest. If no project pin exists, resolve the stable release first, record it, then validate the compiler.
 
 Latest means the current official stable release at an explicit check time, not an unpinned download on every build. A newer release starts a bounded migration: compare release notes, compile probes, run project checks, update the pin and docs together. Do not silently fall back to an older compiler to obtain green checks. Preserve an existing supported branch when the user did not authorize its migration.
 
@@ -33,7 +33,7 @@ Read [language-and-quality.md](references/language-and-quality.md) when designin
 
 First compile the smallest changed module; then exercise behavior and the affected integration. Use the project's selected backend. JS success does not prove C support, and a Node test does not prove VS Code compatibility.
 
-The examples under `assets/probes` are compatibility probes, not an application template. Run `scripts/run_probes.py --compiler <executable> --expected <version> --work-dir <task-owned-directory>` when checking or upgrading this skill's baseline. It runs positive, negative, effect-handler, library-export, and synchronous foreign-call probes with Node. Do not execute modified or untrusted probes without reviewing them. For changes to release validation, run `python3 scripts/test_toolchain.py`. The runner's generated entry names are checked assumptions for the tested release: if they change, investigate the compiler output rather than guessing a successful fallback.
+The examples under `assets/probes` are compatibility probes, not an application template. Run `node scripts/run-probes.mjs --compiler <executable> --expected <version> --work-dir <task-owned-directory>` when checking or upgrading this skill's baseline. It runs positive, negative, effect-handler, library-export, and synchronous foreign-call probes with Node. Do not execute modified or untrusted probes without reviewing them. For changes to release validation, run `node --test scripts/check-toolchain.test.mjs`. The runner's generated entry names are checked assumptions for the tested release: if they change, investigate the compiler output rather than guessing a successful fallback.
 
 Report actual commands, version/backend, passes, failures and unavailable checks. A compiler failure for a missing import is not evidence that a negative type/effect test passed. Do not claim complete absence of bugs from a finite test run.
 

@@ -2,6 +2,11 @@ name: Stella installed VSIX on Windows
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'outputs/release/*.vsix'
+      - 'tools/test-installed.mjs'
+      - '.github/workflows/stella-windows.yml'
 
 permissions:
   contents: read
@@ -22,6 +27,8 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+
+      - run: npm ci --ignore-scripts
 
       - name: Download the pinned Windows VS Code
         shell: pwsh
@@ -46,16 +53,14 @@ jobs:
           $editor = Join-Path $env:RUNNER_TEMP 'stella-code'
           $version = (Get-Content apps/stella/package.json -Raw | ConvertFrom-Json).version
           $vsix = "outputs/release/stella-koka-$version.vsix"
-          foreach ($profile in @('bundled', 'restricted', 'reference')) {
-            $arguments = @(
-              'apps/stella/scripts/host_test.py', '--app', $editor, '--vsix', $vsix,
-              '--report', "windows-reports/host-win-$env:CODE_VERSION-$profile.json"
-            )
-            if ($profile -eq 'restricted') { $arguments += '--restricted' }
-            if ($profile -eq 'reference') { $arguments += '--reference-definitions' }
-            python @arguments
+          foreach ($profile in @('stella', 'restricted', 'reference-definitions')) {
+            node tools/test-installed.mjs $editor $vsix $profile "windows-reports/$profile-$env:CODE_VERSION.json"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
+          node tools/test-installed.mjs $editor outputs/release/editor-effect-example-0.1.0.vsix editor "windows-reports/editor-$env:CODE_VERSION.json"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tools/test-installed.mjs $editor outputs/release/koka-terms-0.2.0.vsix terms "windows-reports/terms-$env:CODE_VERSION.json"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()

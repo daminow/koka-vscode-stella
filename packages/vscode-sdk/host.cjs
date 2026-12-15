@@ -274,7 +274,7 @@ function createDocumentScope(window, owner) {
   };
 }
 
-// read() distinguishes a missing editor from an invalid or closed document scope.
+// Create document and output resources only when a command uses them.
 function createEditorHost(vscode, context, owner, channelName) {
   let documents;
   let channel;

@@ -13,6 +13,7 @@ const data = value => JSON.stringify(value).replaceAll('<', '\\u003c');
 async function main(output) {
   const bundle = await esbuild.build({
     absWorkingDir: root,
+    preserveSymlinks: true,
     entryPoints: ['playground/worker.ts'],
     bundle: true,
     write: false,
@@ -29,7 +30,7 @@ async function main(output) {
   });
   const [template, style, source, curriculum] = await Promise.all(['index.html', 'interface.css', 'application.js', 'curriculum.json'].map(read));
   const notices = await Promise.all(['Stella-LICENSE.txt', 'ThirdPartyNotices.txt'].map(name =>
-    fs.readFile(path.join(root, 'assets', name), 'utf8')));
+    fs.readFile(path.join(require('../scripts/generation.cjs')(), 'assets', name), 'utf8')));
   const app = source.replace(/<\/script/gi, '<\\/script');
   const chunks = [
     ['<!-- policy -->', '<meta http-equiv="Content-Security-Policy" content="' +

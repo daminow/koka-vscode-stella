@@ -3,7 +3,7 @@
   "displayName": "Stella for VS Code",
   "description": "Stella language tools and syntax tree.",
   "publisher": "stella-koka",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "private": true,
   "engines": {
     "vscode": "^1.110.1"
@@ -91,8 +91,8 @@
   },
   "scripts": {
     "build": "node scripts/build.cjs",
-    "package": "python3 scripts/package_vsix.py",
-    "test:ipc": "node test/ipc.cjs dist/server.cjs"
+    "package": "node scripts/package.mjs",
+    "test:ipc": "node test/ipc.cjs"
   },
   "devDependencies": {
     "esbuild": "0.27.2",

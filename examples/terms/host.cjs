@@ -44,7 +44,17 @@ exports.run = async () => {
     await waitFor('diagnostics clear', () => vscode.languages.getDiagnostics(uri).length === 0);
     assert.ok(document.isDirty && !fs.readFileSync(uri.fsPath, 'utf8').includes('let comet'));
     report.checks.push('unsaved-edit');
+    const end = document.lineAt(document.lineCount - 1).range.end;
+    await editor.edit(edit => edit.insert(end, '\n'.repeat(201 - document.lineCount)));
+    await waitFor('limit at 201', () => vscode.languages.getDiagnostics(uri).some(item => /200 lines/.test(item.message)));
+    const last = document.lineAt(200);
+    await editor.edit(edit => edit.delete(new vscode.Range(document.lineAt(199).range.end,last.range.end)));
+    await waitFor('resume at 200', () => vscode.languages.getDiagnostics(uri).length === 0);
+    report.checks.push('limit-and-recovery');
     await vscode.commands.executeCommand('workbench.action.files.revert');
+    await vscode.commands.executeCommand('kokaTerms.openGuide');
+    assert.equal(vscode.window.activeTextEditor.document.uri.toString(), vscode.Uri.joinPath(extension.extensionUri, 'README.md').toString());
+    report.checks.push('packaged-guide');
   } catch (error) {
     report.error = error.message;
     throw error;

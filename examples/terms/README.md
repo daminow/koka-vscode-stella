@@ -10,11 +10,12 @@
 
 Правила находятся в [model.kk](model.kk). Обмен со встроенным сервером идёт через [серверный SDK](../../packages/stella-server-sdk/README.md). Клиент использует архив [SDK для VS Code](../../packages/vscode-sdk/README.md).
 
-Из корня репозитория запусти с Koka 3.2.9, Python 3.12 или выше и установленными зависимостями `apps/stella`:
+Из корня репозитория запусти с Koka 3.2.9, Node.js 22 и зависимостями корня и собранной Stella:
 
 ```sh
-python3 examples/terms/build.py \
-  --client-sdk outputs/release/koka-vscode-sdk-0.1.0.tgz \
-  --server-sdk outputs/release/stella-server-sdk-0.2.0.tar.gz \
-  --out /path/to/empty/output
+node tools/build-companion.mjs terms
 ```
+
+Анализатор примера проверяет до 200 строк и выводит до 100 диагностик. Если документ длиннее, редактор покажет ограничение. После сокращения документа обычная проверка возобновится.
+
+Команда **Terms: Open Quick Start** открывает руководство, поставленное в VSIX. Обработчик команды находится в `guide-command.kk`; операция чтения и показа документа реализована в клиентском SDK.

@@ -1,3 +1,4 @@
+import {resolveCompiler} from '../../tools/compiler.mjs'
 import fs from 'node:fs'
 import {createHash, randomUUID} from 'node:crypto'
 import path from 'node:path'
@@ -6,9 +7,7 @@ import { fileURLToPath } from 'node:url'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const sdk = path.resolve(process.env.KOKA_SDK_DIR || path.join(here, '../../packages/vscode-sdk'))
-const compiler = process.env.KOKA_COMPILER || 'koka'
-const version = execFileSync(compiler, ['--version'], {encoding: 'utf8'})
-if (!/version:\s*3\.2\.9\b/i.test(version)) throw Error('Use Koka 3.2.9')
+const compiler = resolveCompiler()
 const runtime = path.join(here, '.runtime')
 fs.mkdirSync(runtime, {recursive: true})
 const generation = fs.mkdtempSync(path.join(runtime, 'generation-'))

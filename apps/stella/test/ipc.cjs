@@ -228,7 +228,7 @@ async function probe(modulePath, legacy = false, referenceDefinitions = false) {
   }
 }
 if (require.main === module) {
-  probe(process.argv[2], process.argv.includes('--legacy'), process.argv.includes('--reference-definitions'))
+  probe((process.argv[2] || path.join(require('../scripts/generation.cjs')(), 'dist/server.cjs')), process.argv.includes('--legacy'), process.argv.includes('--reference-definitions'))
     .then(result => console.log(JSON.stringify(result, null, 2)))
     .catch(error => { console.error(error); process.exitCode = 1; });
 }
