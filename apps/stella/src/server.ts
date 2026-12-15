@@ -6,7 +6,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { realpathSync } from 'node:fs';
 import { TextDocument } from 'vscode-languageserver-textdocument';
-import { createStellaServices } from '../.tmp/upstream/src/language/stella-module.js';
+import { Range, type Diagnostic } from 'vscode-languageserver-types';
+import { createAnalyzer, maximumDocumentBytes } from './analyzer.js';
 import { workspaceScope } from './scope.cjs';
 import { referenceDefinition } from './reference-definition.js';
 
@@ -52,7 +53,7 @@ class ScopedFiles extends NodeFileSystemProvider {
   }
 }
 
-const {shared, Stella} = createStellaServices({connection, fileSystemProvider: () => new ScopedFiles()});
+const {shared, overBudget} = createAnalyzer({connection, fileSystemProvider: () => new ScopedFiles()});
 const modified = () => new ResponseError(LSPErrorCodes.ContentModified, 'Content modified');
 if (process.env.STELLA_DEFINITIONS === 'reference-0.1.3') {
   const registerDefinition = connection.onDefinition.bind(connection);
@@ -68,40 +69,68 @@ if (process.env.STELLA_DEFINITIONS === 'reference-0.1.3') {
     return result;
   });
 }
-const limits = {inputBytes: 1024 * 1024, outputBytes: 2 * 1024 * 1024, nodes: 10000, depth: 128};
-const parserNestingLimit = 64;
-const activeTrees = new Set<string>();
+// Stella treats each file as a separate program. Keep reference results tied
+// to the open snapshot that supplied the position.
+const registerReferences = connection.onReferences.bind(connection);
+connection.onReferences = handler => registerReferences(async (params, cancel, progress, partial) => {
+  const uri = params.textDocument?.uri;
+  if (typeof uri !== 'string' || !scope.contains(uri)) return [];
+  const documents = shared.workspace.TextDocuments;
+  const document = documents.get(uri);
+  if (!document) return [];
+  const version = document.version;
+  const position = params.position;
+  if (!position || !Number.isSafeInteger(position.line) || !Number.isSafeInteger(position.character)) return [];
+  const actual = document.positionAt(document.offsetAt(position));
+  if (actual.line !== position.line || actual.character !== position.character) return [];
+  const locations = await handler(params, cancel, progress, partial);
+  if (cancel.isCancellationRequested) throw new ResponseError(LSPErrorCodes.RequestCancelled, 'Cancelled');
+  if (documents.get(uri) !== document || document.version !== version) throw modified();
+  const normalized = URI.parse(uri).toString();
+  return Array.isArray(locations) ? locations.filter(location =>
+    location.uri === normalized && scope.contains(location.uri)) : locations;
+});
 
-// Filter pathological nesting before entering the third-party recursive parser.
-// Lexing discards comments, so delimiter characters inside comments do not count.
-const parser = Stella.parser.LangiumParser;
-const parseDocument = parser.parse.bind(parser);
-const overBudget = new WeakMap<object, string>();
-parser.parse = function(input, options) {
-  let exhausted = false;
-  let openDelimiters = 0;
-  for (let index = 0; !exhausted && openDelimiters <= parserNestingLimit && index < input.length; index++) {
-    if ('([{'.includes(input[index])) openDelimiters++;
-  }
-  if (!exhausted && openDelimiters > parserNestingLimit) {
-    let nesting = 0;
-    for (const token of Stella.parser.Lexer.tokenize(input).tokens) {
-      if (token.image === '(' || token.image === '[' || token.image === '{') nesting++;
-      if (token.image === ')' || token.image === ']' || token.image === '}') nesting = Math.max(0, nesting - 1);
-      if (nesting > parserNestingLimit) { exhausted = true; break; }
-    }
-  }
-  if (!exhausted) {
-    try { return parseDocument(input, options); }
-    catch (error) {
-      if (!(error instanceof RangeError) || !/call stack/i.test(error.message)) throw error;
-    }
-  }
-  const result = parseDocument('', options);
-  overBudget.set(result, createHash('sha256').update(input, 'utf8').digest('hex'));
-  for (const error of result.parserErrors) error.message = 'Document exceeds the Stella parser budget.';
-  return result;
-};
+// Recompute the set of available fixes from diagnostics for the current text.
+const registerCodeAction = connection.onCodeAction.bind(connection);
+connection.onCodeAction = handler => registerCodeAction(async (params, cancel, progress, partial) => {
+  const uri = params.textDocument?.uri;
+  if (typeof uri !== 'string' || !scope.contains(uri) || !Range.is(params.range)) return [];
+  const open = shared.workspace.TextDocuments.get(uri);
+  const normalized = URI.parse(uri).toString();
+  const parsed = shared.workspace.LangiumDocuments.getDocument(URI.parse(normalized));
+  if (!open || !parsed || parsed.parseResult.value.$cstNode?.root.fullText !== open.getText()) return [];
+  const version = open.version;
+  const reported = params.context?.diagnostics;
+  if (!Array.isArray(reported) || reported.length > 50) return [];
+
+  const key = (item: Diagnostic) => JSON.stringify([item.code, item.range.start.line, item.range.start.character,
+    item.range.end.line, item.range.end.character]);
+  const requested = new Set(reported.filter(item => item && Range.is(item.range)).map(key));
+  const diagnostics = (parsed.diagnostics ?? []).filter(item => requested.has(key(item)));
+  const replies = await handler({...params, context:{...params.context, diagnostics}}, cancel, progress, partial);
+  if (cancel.isCancellationRequested) throw new ResponseError(LSPErrorCodes.RequestCancelled, 'Cancelled');
+  if (shared.workspace.TextDocuments.get(uri) !== open || open.version !== version) throw modified();
+  if (!Array.isArray(replies)) return replies;
+
+  const valid = ({line, character}) => {
+    const actual = open.positionAt(open.offsetAt({line, character}));
+    return actual.line === line && actual.character === character;
+  };
+  return replies.flatMap(action => {
+    if (!('edit' in action) || !action.edit?.changes || action.command ||
+        action.edit.documentChanges || Object.keys(action.edit.changes).length !== 1) return [];
+    const edits = action.edit.changes[normalized];
+    if (!Array.isArray(edits) || edits.length === 0 || edits.length > 20 || !edits.every(edit =>
+      Range.is(edit.range) && valid(edit.range.start) && valid(edit.range.end) &&
+      open.offsetAt(edit.range.start) <= open.offsetAt(edit.range.end) &&
+      typeof edit.newText === 'string' && edit.newText.length <= 2048)) return [];
+    return [{...action, edit:{changes:{[normalized]:edits}}}];
+  });
+});
+
+const limits = {inputBytes: maximumDocumentBytes, outputBytes: 2 * 1024 * 1024, nodes: 10000, depth: 128};
+const activeTrees = new Set<string>();
 
 interface TreeNode {
   kind: string;
@@ -118,14 +147,16 @@ async function syntaxTree(params, cancel) {
   }
   const parsed = shared.workspace.LangiumDocuments.getDocument(URI.parse(params.uri));
   const open = shared.workspace.TextDocuments.get(params.uri);
-  if (parsed && overBudget.get(parsed.parseResult) === params.digest && open?.version === params.version &&
+  if (open?.version === params.version && Buffer.byteLength(open.getText(), 'utf8') > limits.inputBytes) {
+    throw new ResponseError(-32001, 'Syntax tree input exceeds limits');
+  }
+  if (parsed && open?.version === params.version && overBudget.get(parsed.parseResult) === open.getText() &&
       createHash('sha256').update(open.getText(), 'utf8').digest('hex') === params.digest) {
     throw new ResponseError(-32001, 'Document exceeds the Stella parser budget');
   }
   const root = parsed?.parseResult.value;
   const text = root?.$cstNode?.root.fullText;
   if (!open || !root || typeof text !== 'string' || open.version !== params.version || text !== open.getText()) throw modified();
-  if (Buffer.byteLength(text, 'utf8') > limits.inputBytes) throw new ResponseError(-32001, 'Syntax tree input exceeds limits');
   if (/[\uD800-\uDFFF]/u.test(text)) throw new ResponseError(-32602, 'Unsupported document encoding');
   const digest = createHash('sha256').update(text, 'utf8').digest('hex');
   if (digest !== params.digest) throw modified();

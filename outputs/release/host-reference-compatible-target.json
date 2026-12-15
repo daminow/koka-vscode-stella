@@ -11,17 +11,24 @@
     "one-server-process",
     "definition",
     "reference-definitions-with-packaged-types",
+    "first-lesson-hover",
+    "symbol-references",
+    "symbol-references-unsaved",
     "type-error-range",
     "reference-definition-unsaved-restart",
     "hover-Nat-Bool",
     "stale-selection-refused",
     "unsaved-restart",
-    "utf16-tree-selection"
+    "utf16-tree-selection",
+    "offline-learning-guide",
+    "diagnostic-help-link"
   ],
-  "serverSha256": "2288e844d668f7885d4cac04f3081814188589872c16f4151fc25c52e11b9f32",
+  "serverSha256": "68380ef5fe1fbac17e036cb6e9a262cb2da8a0fbe66a9cafdbfb2f533ccbf1df",
   "sdkSha256": "05e7c10e5e9d9f774caafaef4d9fe4566b23099b02583e79c0f02ee418e5ed4d",
   "referenceServerSha256": "f08545b169d7824ddf845498ac462f91fecad0b7082a0740dc8df3b9efda0d6f",
+  "firstHoverMs": 1146,
+  "diagnosticsClearMs": 116,
   "diskDigest": "afda90eae1664294978f92dbefc9f4267061d690c8ecc2857b0b26a301a54724",
   "bufferDigest": "932e11b483e62edd149432aaad6e827d53138b1830f2aa972e1dec2859a72f95",
-  "vsixSha256": "fe2e80a9848932d609754ddc371fcec29ecbb03f27d36c703fa652001c5f760f"
+  "vsixSha256": "11813393a8da93fe01db832cc797b19a04404a00bac1dc2303d920d18811fb86"
 }

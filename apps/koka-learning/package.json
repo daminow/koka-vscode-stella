@@ -1,0 +1,52 @@
+{
+  "name": "koka-learning",
+  "displayName": "Koka Learning",
+  "description": "Explain the compiler's type and effect hints in Koka.",
+  "version": "0.2.1",
+  "publisher": "stella-koka",
+  "engines": {
+    "vscode": "^1.110.1"
+  },
+  "main": "./extension.cjs",
+  "extensionDependencies": [
+    "koka.language-koka"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "virtualWorkspaces": {
+      "supported": false
+    },
+    "untrustedWorkspaces": {
+      "supported": false
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "kokaLearning.explain",
+        "title": "Koka Learning: Explain Type and Effects"
+      },
+      {
+        "command": "kokaLearning.guide",
+        "title": "Koka Learning: Open Exercises"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "kokaLearning.explain",
+          "when": "editorLangId == koka",
+          "group": "navigation@9"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "kokaLearning.explain",
+          "when": "editorLangId == koka"
+        }
+      ]
+    }
+  }
+}

@@ -1,13 +1,15 @@
-# Stella workspace scope and verification
+# Границы и проверка Stella
 
-## Workspace and failure behavior
+Расширение запускает сервер отдельным процессом. Для сеанса выбирается одна локальная папка. Клиент фильтрует синхронизируемые документы и переходы по коду. Сервер самостоятельно проверяет границу каталога, использует текущий текст из редактора и передаёт вместе с деревом URI, версию, SHA-256, идентификатор сеанса и признак частичного разбора. Позиции дерева измеряются в единицах UTF-16.
 
-The extension launches the bundled Stella server in a child process. Each session allows one selected local workspace. The client filters synchronized documents and definition targets. The server enforces its own file boundary and rejects paths that resolve outside that workspace. The server reads the current editor text for unsaved documents. A syntax tree response carries the negotiated schema, document URI/version, content digest, server-session ID, and whether syntax recovery was necessary.
+Парсер принимает до 1 МиБ в UTF-8. Дерево ограничено 2 МиБ ответа, 10 000 узлов и глубиной 128. Сервер обрабатывает один активный запрос дерева на файл и до двух одновременно. При чрезмерной вложенности парсер прерывает обработку. Быстрые исправления сверяются с выданной сервером диагностикой и текущим снимком, а правки проверяются на принадлежность открытому файлу.
 
-The tree uses UTF-16 offsets for selections and SHA-256 of the exact UTF-8 buffer for identity. Each tree operation permits at most 1 MiB of UTF-8 input, 2 MiB of serialized output, 10,000 nodes, and depth 128. The server admits one active tree per file and at most two overall. The parser also guards extreme delimiter nesting to protect the recursive upstream implementation. Syntax recovery yields a partial tree. A stale tree, unavailable server or exceeded budget is visible in the view. Restart the server from the command palette after repeated startup failures.
+## Проверить перед публикацией
 
-## Verify the release
+1. `node test/teaching.cjs` проверяет примеры, учебные ошибки, границы проблемных выражений и ссылки.
+2. `npm run test:ipc` проверяет сервер с несохранёнными правками, подсказки, дерево, быстрые исправления и восстановление после большого документа.
+3. `node playground/test-browser.mjs HTML chromium` проверяет скачанный HTML из `file://`, решения, неверный ответ, диагностику, восстановление черновика и мобильную ширину. Для этого теста нужны Node.js и Playwright. Для открытия HTML достаточно браузера.
+4. `node ../../tools/host-matrix.mjs LOWER TARGET REPORTS` устанавливает VSIX в отдельные профили двух версий VS Code на macOS. Матрица покрывает обычный режим, Restricted Mode и совместимость со старым сервером.
+5. Windows x64 проверяется через **GitHub Actions → Run workflow** на двух версиях VS Code. Для общей сверки выполни из корня `node verification/check-release.mjs MAC_REPORTS WINDOWS_REPORTS`. С одним каталогом команда подтверждает только macOS.
 
-Run `python3 scripts/host_matrix.py --help` for the two installed-editor checks, restricted profiles and reference-server check. Each run installs the VSIX from disk and activates it with a separate test driver. The original-server control substitutes the SHA-verified old binary in its own disposable profile. The installed reference mode uses the binary in the VSIX for F12 and checks the bundled type features in the same session. Both editor versions also resolve a reference in the unsaved buffer after restart. Then run `python3 scripts/verify_release.py` to compare archive hashes with the host receipts and exercise the server extracted from the VSIX.
-
-Package generation publishes a completed build after compilation, license collection and a Koka runtime import check. A failed build leaves the prior generation available. Updating a dependency requires rebuilding both SDK consumers and repeating the host tests for the resulting bytes.
+При обновлении зависимостей пересобери клиентов SDK и повтори установочные проверки для новых артефактов. При сбое сборки предыдущий завершённый комплект остаётся доступен.

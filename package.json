@@ -1,0 +1,21 @@
+{
+  "name": "koka-stella-workspace",
+  "private": true,
+  "scripts": {
+    "build:example": "node examples/editor-effect/build.mjs",
+    "test:example": "node --test examples/editor-effect/test.mjs",
+    "package:example": "node examples/editor-effect/package.mjs",
+    "test:negative": "node examples/editor-effect/negative-test.mjs",
+    "test:bridge": "node tools/verify-bridge.mjs",
+    "pretest:example": "node examples/editor-effect/build.mjs",
+    "build:delivery": "node tools/build-delivery.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "fflate": "0.8.4",
+    "tar": "8.1.8"
+  }
+}

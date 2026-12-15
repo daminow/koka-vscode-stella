@@ -29,7 +29,7 @@
     "version": "0.1.3",
     "vsixSha256": "3b76346759933d0bd43facf18a35c5482b3443856eb8e65795b74f0ad595b4a7"
   },
-  "lockfileSha256": "e5d4322a522208860bd7b98772efbfac4c2f537e4d54f0dd758716f0e7f280bf",
+  "lockfileSha256": "6a87eb95801d65e37c75f8c9c52d2853d6c1e7208741877daf232504f23a13bc",
   "distributionDigestSource": "https://github.com/koka-lang/koka/releases/expanded_assets/v3.2.9",
   "localArchiveComparedToDistribution": true,
   "distributionComparison": {

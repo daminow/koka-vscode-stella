@@ -1,7 +1,20 @@
-# Stella server SDK 0.1.0
+# Серверный SDK Stella 0.2.0
 
-This prototype connects a synchronous Koka hover handler to a standard LSP client over stdio. The SDK includes the public `stella/server/hover` Koka module and a Node.js transport. It works with Koka 3.2.9 on `jsnode` and Node.js 22 or later.
+SDK подключает синхронный обработчик Koka к LSP-клиенту через стандартный ввод и вывод. В пакете есть модуль `stella/server/hover` и транспорт Node.js. Используй Koka 3.2.9 с целью `jsnode` и Node.js 22 или выше.
 
-Import `stella/server/hover` and implement an exported `hover(line : string, column : int) : string` function in your own Koka module. Compile it as a library with the extracted SDK directory on the include path. Import the compiler's `.mjs` output in a small Node.js entry point and pass the exported function to `serve({ hover })`. When the entry point owns default stdio, set `process.exitCode` to the resolved value and close `process.stdin` in `finally` so the process can exit while the client still has the pipe open.
+1. Импортируй `stella/server/hover` и экспортируй из своего модуля `hover(line : string, column : int) : string`.
+2. Собери модуль как библиотеку и добавь распакованный SDK к пути поиска модулей.
+3. Импортируй скомпилированный `.mjs` из точки входа Node.js. Передай функцию в `serve({ hover })`.
+4. Если точка входа владеет стандартными потоками, присвой полученный код `process.exitCode` и закрой `process.stdin` в `finally`. Это позволяет завершить процесс при открытом клиентом канале.
 
-The column uses UTF-16 units. `word-at` extracts an ASCII identifier under the given column. A handler returns plain hover text or the empty string for no result. Documents are held in memory for full-text synchronization, and shutdown or transport closure releases them. Write diagnostics to stderr to keep stdout available for LSP.
+Столбцы измеряются в единицах UTF-16. `word-at` ищет ASCII-идентификатор. Для пустой подсказки верни пустую строку. SDK хранит открытые документы в памяти, освобождает их после завершения сеанса и использует stdout для LSP. Диагностические логи выводи в stderr.
+
+## Переход к объявлению и диагностика
+
+Оба обработчика необязательны. Подключи их через `serve({ hover, definition, diagnostics })`.
+
+- `definition(text, line, column)` возвращает диапазон в том же документе или `null`. Нумерация с нуля, столбцы в UTF-16. Транспорт сверяет диапазон с текущим текстом и добавляет URI.
+- `diagnostics(text)` возвращает до 100 элементов. Каждый содержит непустое сообщение длиной до 512 символов и допустимый диапазон. Транспорт публикует ошибки с версией открытого снимка и очищает их при закрытии файла.
+- Если обработчик диагностики возвращает неверную структуру или выбрасывает исключение, SDK пишет общее сообщение в stderr и очищает старый список. Некорректный диапазон от обработчика перехода даёт ошибку LSP.
+
+[Расширение Terms](../../examples/terms/README.md) демонстрирует оба обработчика на Koka. [Пример одной подсказки](../../examples/server-consumer/README.md) использует только `serve({ hover })`.

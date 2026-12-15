@@ -3,7 +3,7 @@
   "displayName": "Stella for VS Code",
   "description": "Stella language tools and syntax tree.",
   "publisher": "stella-koka",
-  "version": "0.1.1",
+  "version": "0.4.2",
   "private": true,
   "engines": {
     "vscode": "^1.110.1"
@@ -26,7 +26,10 @@
       "properties": {
         "stellaKoka.definitionEngine": {
           "type": "string",
-          "enum": ["bundled", "reference-0.1.3"],
+          "enum": [
+            "bundled",
+            "reference-0.1.3"
+          ],
           "default": "bundled",
           "scope": "application",
           "description": "Choose the definition provider for open documents. Restart the Stella language server to apply the setting."
@@ -75,13 +78,21 @@
       {
         "command": "stellaKoka.restart",
         "title": "Stella: Restart Language Server"
+      },
+      {
+        "command": "stellaKoka.openGuide",
+        "title": "Stella: Open Learning Guide"
+      },
+      {
+        "command": "stellaKoka.help",
+        "title": "Stella: Get Help"
       }
     ]
   },
   "scripts": {
     "build": "node scripts/build.cjs",
-    "package": "python3 scripts/package_vsix.py",
-    "test:ipc": "node test/ipc.cjs dist/server.cjs"
+    "package": "node scripts/package.mjs",
+    "test:ipc": "node test/ipc.cjs"
   },
   "devDependencies": {
     "esbuild": "0.27.2",

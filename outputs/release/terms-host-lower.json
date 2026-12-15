@@ -1,0 +1,12 @@
+{
+  "platform": "darwin",
+  "architecture": "arm64",
+  "version": "1.110.1",
+  "checks": [
+    "hover",
+    "definition",
+    "diagnostics",
+    "unsaved-edit"
+  ],
+  "vsixSha256": "b7b5c9f0f8e576834cd32df095c8c26db3c703a13ba1317ad6d87e44907d9482"
+}

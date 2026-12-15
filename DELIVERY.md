@@ -1,40 +1,48 @@
-# Koka / Stella portable delivery
+# Установка и сборка Koka / Stella
 
-Open this directory as the project root. It contains the installable Stella extension, both public SDK archives, source code, examples, fixtures, the pinned Stella input archive, and verification records. The package files in `outputs/release/` retain the hashes recorded in `outputs/release/acceptance.json`.
+## Что скачать
 
-## Install and try Stella
+В [релизе](https://github.com/daminow/koka-vscode-stella/releases/tag/v0.4.2-rc.1) выбери переносимый архив Koka / Stella. В его корне лежат инструкции и примеры, а в папке `outputs/release` находятся готовые файлы.
 
-Install [`outputs/release/stella-koka-0.1.1.vsix`](outputs/release/stella-koka-0.1.1.vsix) through **Extensions → … → Install from VSIX** in VS Code Desktop. Open this directory as a trusted local folder, then open [`apps/stella/test/fixtures/identity.stella`](apps/stella/test/fixtures/identity.stella). Use F12 on `identity(x)`, hover over `n` for its type, and open **Stella syntax tree** in Explorer. Open [`wrong-type.stella`](apps/stella/test/fixtures/wrong-type.stella) to see the type error.
+| Задача | Файл |
+| --- | --- |
+| Собрать своё расширение VS Code на Koka | `koka-vscode-sdk-0.2.0.tgz` |
+| Запустить первую команду и увидеть имя открытого файла | `editor-effect-example-0.1.0.vsix` |
+| Написать обработчики языкового сервера | `stella-server-sdk-0.2.0.tar.gz` |
+| Поставить Stella в VS Code | `stella-koka-0.4.2.vsix` |
+| Поставить подсказки для Koka | `koka-learning-0.2.1.vsix` |
+| Попробовать пример второго языка | `koka-terms-0.2.0.vsix` |
+| Решить задачи Stella в браузере | `stella-playground.html` |
 
-The supported first release is macOS arm64 with VS Code 1.110.1 or 1.150.0, a local Extension Host, `file` documents, and one selected workspace folder. In an untrusted folder, language recognition, grammar, and snippets work without starting the server. The bundled server provides type hover and diagnostics on both definition engines. The separate server SDK provides a Koka hover-handler prototype over stdio LSP.
+## Начать за пять минут
 
-## Build from the source here
+1. Скачай `stella-playground.html` из релиза и открой его в браузере. Внутри шесть задач, подсказки, проверка типов и кнопка сохранения файла.
+2. Для работы в VS Code установи `stella-koka-0.4.2.vsix` через **Extensions → … → Install from VSIX** и открой распакованную учебную папку. [Уроки Stella](docs/ru/stella/README.md)
+3. Для задач на эффекты установи отдельно официальный Koka Language, компилятор Koka 3.2.9 и `koka-learning-0.2.1.vsix`. [Упражнения Koka](apps/koka-learning/README.md)
 
-Install Koka 3.2.9 with its matching standard library and JavaScript runtime, Node.js, npm, and Python 3. The lockfile pins the Node dependencies. Run from this directory:
+Преподаватель может раздать учебный ZIP целиком. Подсветка Stella работает в VS Code Desktop в ограниченном режиме. Семантические возможности требуют доверенной локальной папки. Протоколы и проверенные версии редакторов перечислены в [статусе поставки](STATUS.md).
+
+## Сборка из исходников
+
+Для примера открой [рабочую область](koka-stella.code-workspace) и нажми F5. Для полной сборки смотри [команды и установочные проверки](tools/installed-checks.md).
+
+## Проверка из терминала
+
+С Node.js 22 или выше запусти упакованный проверяющий скрипт из корня проекта.
 
 ```sh
-cd apps/stella
-npm ci --ignore-scripts
-STELLA_SDK_ARCHIVE="$PWD/../../outputs/release/koka-vscode-sdk-0.1.0.tgz" \
-STELLA_SOURCE_ARCHIVE="$PWD/../../inputs/stella-source-313051f.tar.gz" \
-KOKA_COMPILER="$(command -v koka)" npm run build
-npm run test:ipc
-npm run package -- --out ../../outputs/rebuild
+node outputs/release/stella-check-0.4.2.cjs docs/ru/stella/lessons/01-first.stella
 ```
 
-The pinned source input is checked against SHA-256 `6b8d57d3e3ff187cea0d062e32738bd51a8c64aea03beb6a3341af6a2612681f`. The rebuild goes to `outputs/rebuild` so it does not replace the accepted VSIX. The compiled extension runs without Koka or npm. A fresh offline install and rebuild reproduced the accepted VSIX byte for byte. The check is recorded in [`verification/rebuild.json`](verification/rebuild.json).
+Передай `--json` до путей для структурированного вывода. Каждый файл — отдельная программа. Коды завершения: `0` — проверка прошла, `1` — ошибка в программе, `2` — ошибка запуска или чтения.
 
-## Use the SDKs independently
+## Примеры SDK
 
-- [`packages/vscode-sdk/README.md`](packages/vscode-sdk/README.md) documents the client SDK. [`examples/document-command/README.md`](examples/document-command/README.md) shows a second extension, with its Koka application in `document-report.kk`. Its original and edited VSIX packages are in `outputs/release/`.
-- [`packages/stella-server-sdk/README.md`](packages/stella-server-sdk/README.md) documents the server SDK. [`examples/server-consumer/README.md`](examples/server-consumer/README.md) shows a Koka hover handler over stdio LSP. Its changed-handler smoke result is in [`verification/server-consumer.json`](verification/server-consumer.json).
+- [Клиентский SDK](packages/vscode-sdk/README.md) и [первая команда VS Code](examples/document-command/README.md). Поменяй форматирование в `document-report.kk`, затем пересобери VSIX и вызови команду повторно.
+- [Серверный SDK](packages/stella-server-sdk/README.md) и [обработчик hover](examples/server-consumer/README.md). [Расширение Terms](examples/terms/README.md) показывает использование двух SDK для отдельного языка.
 
-The copied example runner accepts a source snapshot without Git metadata. It uses the same client SDK archive; the fresh compiler and Node result is in [`verification/client-consumer.json`](verification/client-consumer.json). The host receipts cover the packaged Stella VSIX, both definition modes, the original-server control, and both independent extension VSIX packages. Run `python3 apps/stella/scripts/verify_release.py` from this directory to cross-check the package hashes, host receipts, SDK evidence, and server extracted from the VSIX.
+Актуальные проверки установленной версии перечислены в [инструкции](tools/installed-checks.md). [Матрица и ограничения](apps/stella/VERIFICATION.md)
 
-The implementation plan is [`outputs/koka-stella-implementation-plan-final.md`](outputs/koka-stella-implementation-plan-final.md). The test matrix and accepted limitations are in [`STATUS.md`](STATUS.md) and [`apps/stella/VERIFICATION.md`](apps/stella/VERIFICATION.md).
+## Совместимость с версией 0.1.3
 
-## Stella 0.1.3 compatibility
-
-In User Settings, select `reference-0.1.3` for `stellaKoka.definitionEngine` and restart the Stella language server. Press F12 on `identity(x)` to use the original binary. Hover over the argument and open `wrong-type.stella` to verify type information and diagnostics from the bundled analyzer in the same editor session.
-
-The original 0.1.3 binary resolves the definition but returns empty type hover and type diagnostics on the control programs when run by itself. The installed compatibility mode combines its definition provider with the bundled analyzer. Release verification checks both modes and compares the embedded reference bytes against the original archive. See [the comparison](outputs/release/acceptance.json).
+В пользовательских настройках VS Code задай `stellaKoka.definitionEngine` значение `reference-0.1.3` и перезапусти сервер Stella. F12 использует оригинальный сервер в VSIX. Типы под курсором, диагностику и дерево по-прежнему даёт встроенный анализатор. [Протокол приёмки](outputs/release/acceptance.json)
