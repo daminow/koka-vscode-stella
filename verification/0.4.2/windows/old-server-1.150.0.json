@@ -1,0 +1,21 @@
+{
+  "version": "1.150.0",
+  "node": "24.22.3",
+  "platform": "win32",
+  "architecture": "x64",
+  "trusted": true,
+  "checks": [
+    "installed-extension",
+    "textmate-keyword",
+    "stella-snippet",
+    "one-server-process",
+    "definition",
+    "reference-server-compatibility"
+  ],
+  "serverSha256": "f08545b169d7824ddf845498ac462f91fecad0b7082a0740dc8df3b9efda0d6f",
+  "sdkSha256": "dee44f212897ec31da7737363df637c71930eb5a629dd553cffec09218297f57",
+  "referenceTypeHover": "",
+  "referenceTypeDiagnostics": [],
+  "profileShutdown": "exited",
+  "vsixSha256": "4e623c1ab6191cdde336e6cc1c615a5ecf153fa891a9005032db23b21f2b91d4"
+}

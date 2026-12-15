@@ -2,7 +2,7 @@
 
 ## Что скачать
 
-В [релизе](https://github.com/daminow/koka-vscode-stella/releases) выбери переносимый архив Koka / Stella. В его корне лежат инструкции и примеры, а в папке `outputs/release` находятся готовые файлы.
+В [релизе](https://github.com/daminow/koka-vscode-stella/releases/tag/v0.4.2-rc.1) выбери переносимый архив Koka / Stella. В его корне лежат инструкции и примеры, а в папке `outputs/release` находятся готовые файлы.
 
 | Задача | Файл |
 | --- | --- |

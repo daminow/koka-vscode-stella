@@ -7,7 +7,7 @@
 - [Я веду занятие](docs/ru/teachers/README.md). Подготовка класса и проверка первого урока.
 - [Я пишу расширение на Koka](docs/ru/koka/README.md). Задачи на типы и эффекты, первая команда и примеры SDK.
 
-[Скачать полный комплект с SDK, расширениями и уроками](https://github.com/daminow/koka-vscode-stella/releases)
+[Скачать полный комплект с SDK, расширениями и уроками](https://github.com/daminow/koka-vscode-stella/releases/tag/v0.4.2-rc.1)
 
 ## Поставка и разработка
 
