@@ -19,6 +19,11 @@ for (const project of ['apps/stella','examples/terms','examples/editor-effect','
   assert.ok(entries['extension/'+manifest.main.replace(/^\.\//,'')])
   assert.ok(files.some(s=>s.endsWith('ThirdPartyNotices.txt')))
   assert.ok(files.every(s=>!s.endsWith('.py') && !s.includes('node_modules/') && !s.endsWith('.kki')))
+  for (const [, target] of Buffer.from(entries['extension/README.md']).toString().matchAll(/\]\(([^ )]+)\)/g)) {
+    if (/^https?:/.test(target) || target.startsWith('#')) continue
+    const child='extension/'+target.split('#')[0]
+    assert.ok(entries[child] || (child.endsWith('/') && files.some(file=>file.startsWith(child))), name+' missing '+target)
+  }
   if (project==='apps/stella') {
     const build = JSON.parse(Buffer.from(entries['extension/dist/build.json']).toString())
     assert.equal(build.sdkSha256,pins['0.2.0'])

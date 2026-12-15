@@ -38,6 +38,7 @@ try {
       fs.mkdirSync(path.dirname(file),{recursive:true})
       fs.writeFileSync(file,bytes)
     }
+    for (const name of ['sample.terms','model.kk','guide-command.kk']) add(name,path.join(source,name))
     compile('model.kk',[source,server])
     compile('guide-command.kk',[source,sdk])
     const require = createRequire(path.join(root,'apps/stella/package.json'))
