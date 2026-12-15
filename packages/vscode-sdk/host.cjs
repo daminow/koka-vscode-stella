@@ -67,17 +67,28 @@ function createOwner() {
 
 function activateOwned(context, install) {
   const owner = createOwner();
-  try {
-    const result = install(owner);
-    context.subscriptions.push(owner);
-    return result;
-  } catch (error) {
+  function rollback(error) {
+    const index = context.subscriptions.indexOf(owner);
+    if (index >= 0) context.subscriptions.splice(index, 1);
     try {
       owner.dispose();
     } catch (cleanupError) {
       throw new AggregateError([error, cleanupError], 'Extension activation and cleanup failed.');
     }
     throw error;
+  }
+  try {
+    const result = install(owner);
+    context.subscriptions.push(owner);
+    if (result && typeof result.then === 'function') {
+      return Promise.resolve(result).then(value => {
+        if (owner.signal.aborted) throw new HostError('RESOURCE_CLOSED', 'Activation was disposed before startup finished.');
+        return value;
+      }).catch(rollback);
+    }
+    return result;
+  } catch (error) {
+    return rollback(error);
   }
 }
 
@@ -263,6 +274,54 @@ function createDocumentScope(window, owner) {
   };
 }
 
+// read() distinguishes a missing editor from an invalid or closed document scope.
+function createEditorHost(vscode, context, owner, channelName) {
+  let documents;
+  let channel;
+  function assertOpen() {
+    if (owner.signal.aborted) throw new HostError('RESOURCE_CLOSED', 'The editor context is closed.');
+  }
+  return Object.freeze({
+    activeDocument() {
+      assertOpen();
+      documents ??= createDocumentScope(vscode.window, owner);
+      try {
+        return documents.capture();
+      } catch (error) {
+        if (error instanceof HostError && error.code === 'NO_ACTIVE_DOCUMENT') return undefined;
+        throw error;
+      }
+    },
+    writeLine(text) {
+      assertOpen();
+      if (!channel) {
+        channel = vscode.window.createOutputChannel(channelName);
+        owner.use(channel);
+      }
+      channel.appendLine(text);
+      channel.show(true);
+    },
+    guideOperation() {
+      assertOpen();
+      return openPackagedGuide(vscode, context, owner);
+    },
+  });
+}
+
+// The extension chooses its own packaged guide. Callers cannot supply a path.
+function openPackagedGuide(vscode, context, owner) {
+  return promiseOperation(async signal => {
+    const assertOpen = () => {
+      if (signal.aborted || owner.signal.aborted) throw cancellationError(signal.aborted ? signal : owner.signal);
+    };
+    assertOpen();
+    const uri = vscode.Uri.joinPath(context.extensionUri, 'README.md');
+    const doc = await vscode.workspace.openTextDocument(uri);
+    assertOpen();
+    await vscode.window.showTextDocument(doc);
+  }, () => undefined);
+}
+
 function subscribe(owner, event, listener, onError) {
   let open = true;
   const resource = event((value) => {
@@ -435,6 +494,6 @@ function createWorkbench(vscode, owner, documents) {
 }
 
 module.exports = {
-  HostError, StaleResultError, activateOwned, assertCurrent, callbackOperation, createDocumentScope,
+  HostError, StaleResultError, createEditorHost, openPackagedGuide, activateOwned, assertCurrent, callbackOperation, createDocumentScope,
   createLanguageSession, createOwner, createWorkbench, promiseOperation, runKoka, snapshotActive, subscribe,
 };

@@ -1,4 +1,4 @@
-# Клиентский SDK Koka для VS Code 0.1.0
+# Клиентский SDK Koka для VS Code 0.2.0
 
 В архиве находятся модули Koka и JavaScript-адаптер для расширений VS Code Desktop. Цель компиляции — `jsnode` в Koka 3.2.9. Модуль `vscode` предоставляет редактор. Расширение объявляет свой манифест и минимальную версию VS Code.
 
@@ -8,7 +8,7 @@
 
 ```sh
 mkdir -p build/sdk
-tar -xzf koka-vscode-sdk-0.1.0.tgz -C build/sdk
+tar -xzf koka-vscode-sdk-0.2.0.tgz -C build/sdk
 koka --target=jsnode -j1 -O2 --library \
   --include=src --include=build/sdk/package --outputdir=dist/koka \
   src/document-report.kk
@@ -41,3 +41,9 @@ koka --target=jsnode -j1 -O2 --library \
 Основные коды ошибок: `NO_ACTIVE_DOCUMENT`, `STALE_DOCUMENT`, `CANCELLED`, `RESOURCE_CLOSED`, `INVALID_COMMAND_ARGUMENTS`, `INVALID_CONFIGURATION`, `INVALID_TREE`, `INVALID_RANGE`. Интерфейс VS Code может оборачивать объект ошибки. Прямой вызов доверенного API получает исходное значение. Ошибка очистки может завершить операцию отказом или объединиться с исходной ошибкой.
 
 Таймауты, разрешённые URI и выбор сервера определяет расширение. Для изменения с необратимым эффектом расширение определяет, как узнать результат и когда допустим повтор.
+
+## Эффект редактора (SDK 0.2.0)
+
+`vscode/editor` предоставляет `active-document` и `write-line`. Установи обработчик через `run-vscode(host, signal, action, resolve, reject)` при каждом вызове команды. Отсутствие редактора возвращает `Nothing`, ошибка закрытого владельца передаётся вызывающему коду. [Готовая команда](../../examples/editor-effect/README.md).
+
+Для открытия руководства расширения используй операцию эффекта `open-guide()`. Обработчик через `runKoka` пробрасывает результат и отмену. Отмена прекращает ожидание результата. После передачи запроса редактору она не закрывает уже открытую вкладку.
