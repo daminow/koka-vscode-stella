@@ -19,7 +19,20 @@ function inspectMember(archive,name,bytes) {
   inspect(archive,name)
   if (textExt.has(path.extname(name))) inspect(archive+' / '+name,decode.decode(bytes))
 }
-const files=execFileSync('git',['ls-files','-z','--cached','--others','--exclude-standard'],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean)
+function archiveSources(relative='') {
+  const sources=[]
+  const generated = new Set(['node_modules','.git','.koka','.vscode-test','.tmp','.runtime','__pycache__'])
+  for (const entry of fs.readdirSync(path.join(root,relative),{withFileTypes:true})) {
+    const name=relative ? relative+'/'+entry.name : entry.name
+    if (generated.has(entry.name) || name==='apps/stella/dist' || name==='apps/stella/assets') continue
+    if (entry.isDirectory()) sources.push(...archiveSources(name))
+    else if (entry.isFile()) sources.push(name)
+  }
+  return sources
+}
+const files=fs.existsSync(path.join(root,'.git'))
+  ? execFileSync('git',['ls-files','-z','--cached','--others','--exclude-standard'],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean)
+  : archiveSources()
 for(const name of files) {
   const full=path.join(root,name)
   if (!fs.existsSync(full) || !fs.statSync(full).isFile()) continue
