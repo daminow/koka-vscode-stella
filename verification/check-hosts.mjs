@@ -26,7 +26,12 @@ for(const version of versions) {
     let checks
     if(kind==='editor') checks=['active-document','no-editor']
     else if(kind==='terms') checks=['hover','definition','diagnostics','unsaved-edit','limit-and-recovery','packaged-guide']
-    else if(kind==='learning') checks=['official-pure-signature','compiler-console-effect','user-defined-effect','offline-guide']
+    else if(kind==='learning') {
+      assert.equal(result.official,'3.2.3')
+      assert.equal(result.officialVsixSha256,'720527dc355a50c916faf9d4d78484b8df3134da86c77a3134a13ecec716ffdc')
+      assert.match(result.compilerSha256,/^[a-f0-9]{64}$/)
+      checks=['official-pure-signature','compiler-console-effect','user-defined-effect','offline-guide']
+    }
     else {
       assert.equal(result.architecture,platform==='win32'?'x64':'arm64')
       assert.equal(result.sdkSha256,sdk)
