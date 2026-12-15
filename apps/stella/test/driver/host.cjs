@@ -25,8 +25,8 @@ exports.run = async () => {
   try {
     const extension = vscode.extensions.getExtension('stella-koka.stella-koka');
     assert.ok(extension, 'Installed Stella extension missing');
-    const installation = fs.realpathSync(path.join(root.fsPath, '..', 'ext'));
-    assert.equal(path.dirname(fs.realpathSync(extension.extensionPath)), installation);
+    const installation = fs.realpathSync.native(path.join(root.fsPath, '..', 'ext'));
+    assert.equal(path.relative(installation, path.dirname(fs.realpathSync.native(extension.extensionPath))), '');
     report.serverSha256 = hash(fs.readFileSync(path.join(extension.extensionPath, 'dist/server.cjs')));
     report.sdkSha256 = JSON.parse(fs.readFileSync(path.join(extension.extensionPath, 'dist/build.json'))).sdkSha256;
     passed('installed-extension');

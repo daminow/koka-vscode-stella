@@ -9,7 +9,7 @@ exports.run = async () => {
   assert.ok(extension);
   if (process.env.KOKA_INSTALLED_ROOT) {
     const path = require('node:path');
-    assert.equal(path.dirname(fs.realpathSync(extension.extensionPath)), fs.realpathSync(process.env.KOKA_INSTALLED_ROOT));
+    assert.equal(path.relative(fs.realpathSync.native(process.env.KOKA_INSTALLED_ROOT), path.dirname(fs.realpathSync.native(extension.extensionPath))), '');
   }
   const doc = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(root,'lesson.kk'));
   await vscode.window.showTextDocument(doc);

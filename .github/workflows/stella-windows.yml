@@ -14,7 +14,7 @@ permissions:
 jobs:
   installed:
     runs-on: windows-2022
-    timeout-minutes: 12
+    timeout-minutes: 22
     strategy:
       fail-fast: false
       matrix:
@@ -66,6 +66,38 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tools/test-installed.mjs $editor outputs/release/koka-terms-0.2.0.vsix terms "windows-reports/terms-$env:CODE_VERSION.json"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Verify the Koka workspace and the installed learning extension
+        shell: pwsh
+        env:
+          CODE_VERSION: ${{ matrix.code }}
+        run: |
+          $tools = Join-Path $env:RUNNER_TEMP 'koka-toolchain'
+          New-Item -ItemType Directory -Path $tools | Out-Null
+          $archive = Join-Path $tools 'koka.tar.gz'
+          $url = 'https://github.com/koka-lang/koka/releases/download/v3.2.9/koka-v3.2.9-windows-x64.tar.gz'
+          curl.exe --fail --location --silent --show-error --retry 2 --max-time 180 --output $archive $url
+          if ($LASTEXITCODE -ne 0 -or (Get-FileHash $archive).Hash -ne 'dabee57131f1ddc8eb23282f10f43bfd9dc386803a46f4ff357ccf65fe98ea74') {
+            throw 'Unexpected Koka compiler archive'
+          }
+          tar.exe -xzf $archive -C $tools
+          if ($LASTEXITCODE -ne 0) { throw 'Compiler extraction failed' }
+          $compiler = @(Get-ChildItem $tools -Recurse -Filter koka.exe -File)
+          if ($compiler.Count -ne 1) { throw 'Expected one Koka compiler executable' }
+          $env:KOKA_COMPILER = $compiler[0].FullName
+          $env:KOKA_OFFICIAL_VSIX = Join-Path $tools 'language-koka-3.2.3.vsix'
+          $url = 'https://marketplace.visualstudio.com/_apis/public/gallery/publishers/koka/vsextensions/language-koka/3.2.3/vspackage'
+          curl.exe --fail --location --compressed --silent --show-error --retry 2 --max-time 90 --output $env:KOKA_OFFICIAL_VSIX $url
+          if ($LASTEXITCODE -ne 0) { throw 'Official VSIX download failed' }
+          npm run test:example
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $editor = Join-Path $env:RUNNER_TEMP 'stella-code'
+          node tools/test-installed.mjs $editor outputs/release/koka-learning-0.2.1.vsix learning "windows-reports/learning-$env:CODE_VERSION.json"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($env:CODE_VERSION -eq '1.150.0') {
+            node tools/test-installed.mjs $editor outputs/release/stella-koka-0.4.2.vsix old-server "windows-reports/old-server-$env:CODE_VERSION.json"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
 
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()

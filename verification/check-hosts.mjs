@@ -15,8 +15,8 @@ const sdk=sha(read('koka-vscode-sdk-0.2.0.tgz'))
 const binaries={editor:'editor-effect-example-0.1.0.vsix',terms:'koka-terms-0.2.0.vsix',learning:'koka-learning-0.2.1.vsix'}
 for(const version of versions) {
   const cases=['stella','restricted','reference-definitions','editor','terms']
-  if (platform==='darwin') cases.push('learning')
-  if (platform==='darwin' && version===versions[1]) cases.push('old-server')
+  cases.push('learning')
+  if (version===versions[1]) cases.push('old-server')
   for(const kind of cases) {
     const file=path.join(dir,kind+'-'+version+'.json')
     const result=JSON.parse(fs.readFileSync(file))
