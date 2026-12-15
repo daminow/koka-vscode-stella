@@ -1,0 +1,238 @@
+{
+  "vsixSha256": "4e623c1ab6191cdde336e6cc1c615a5ecf153fa891a9005032db23b21f2b91d4",
+  "serverSha256": "68380ef5fe1fbac17e036cb6e9a262cb2da8a0fbe66a9cafdbfb2f533ccbf1df",
+  "lessons": {
+    "lessons": 3,
+    "errorExamples": 6,
+    "localLinks": 26,
+    "matchingIf": true,
+    "predecessorChecks": 4,
+    "inputFailures": 3,
+    "correctedLesson": true
+  },
+  "ipc": {
+    "hoverNat": {
+      "kind": "markdown",
+      "value": "Nat"
+    },
+    "hoverBool": {
+      "kind": "markdown",
+      "value": "Bool"
+    },
+    "definition": {
+      "file": "identity.stella",
+      "selection": {
+        "start": {
+          "line": 1,
+          "character": 3
+        },
+        "end": {
+          "line": 1,
+          "character": 11
+        }
+      }
+    },
+    "diagnostics": {
+      "identity": [],
+      "boolean": [],
+      "wrong-type": [
+        {
+          "message": "Function main promises Nat, but returns Bool. Compare the expression after return with the type after ->.",
+          "range": {
+            "start": {
+              "line": 1,
+              "character": 37
+            },
+            "end": {
+              "line": 1,
+              "character": 41
+            }
+          }
+        }
+      ]
+    },
+    "capabilities": {
+      "hover": true,
+      "definition": true
+    },
+    "completionChecks": [
+      "local-binding",
+      "excluded-binding-from-another-function"
+    ],
+    "symbolReferenceChecks": [
+      "declaration-toggle",
+      "separate-bindings",
+      "unused",
+      "invalid-position",
+      "outside-workspace",
+      "unsaved-edit",
+      "closed"
+    ],
+    "codeActionChecks": [
+      "known-diagnostic",
+      "same-file-edit",
+      "unknown-diagnostic",
+      "unsaved-edit",
+      "closed"
+    ],
+    "boundedTree": {
+      "functions": 64,
+      "iterations": 15,
+      "medianMs": 2,
+      "p95Ms": 6
+    },
+    "treeChecks": [
+      "current",
+      "wrong-version",
+      "wrong-digest",
+      "malformed",
+      "outside-workspace",
+      "partial-syntax-recovery",
+      "max-depth",
+      "max-nodes",
+      "max-bytes-and-recovery",
+      "unicode-path",
+      "closed"
+    ],
+    "exit": 0
+  },
+  "compatible": {
+    "hoverNat": {
+      "kind": "markdown",
+      "value": "Nat"
+    },
+    "hoverBool": {
+      "kind": "markdown",
+      "value": "Bool"
+    },
+    "definition": {
+      "file": "identity.stella",
+      "selection": {
+        "start": {
+          "character": 3,
+          "line": 1
+        },
+        "end": {
+          "character": 11,
+          "line": 1
+        }
+      }
+    },
+    "diagnostics": {
+      "identity": [],
+      "boolean": [],
+      "wrong-type": [
+        {
+          "message": "Function main promises Nat, but returns Bool. Compare the expression after return with the type after ->.",
+          "range": {
+            "start": {
+              "line": 1,
+              "character": 37
+            },
+            "end": {
+              "line": 1,
+              "character": 41
+            }
+          }
+        }
+      ]
+    },
+    "capabilities": {
+      "hover": true,
+      "definition": true
+    },
+    "referenceChecks": [
+      "bounded-concurrency",
+      "outside-workspace-refused"
+    ],
+    "completionChecks": [
+      "local-binding",
+      "excluded-binding-from-another-function"
+    ],
+    "symbolReferenceChecks": [
+      "declaration-toggle",
+      "separate-bindings",
+      "unused",
+      "invalid-position",
+      "outside-workspace",
+      "unsaved-edit",
+      "closed"
+    ],
+    "codeActionChecks": [
+      "known-diagnostic",
+      "same-file-edit",
+      "unknown-diagnostic",
+      "unsaved-edit",
+      "closed"
+    ],
+    "boundedTree": {
+      "functions": 64,
+      "iterations": 15,
+      "medianMs": 5,
+      "p95Ms": 9
+    },
+    "treeChecks": [
+      "current",
+      "wrong-version",
+      "wrong-digest",
+      "malformed",
+      "outside-workspace",
+      "partial-syntax-recovery",
+      "max-depth",
+      "max-nodes",
+      "max-bytes-and-recovery",
+      "unicode-path",
+      "closed"
+    ],
+    "exit": 0
+  },
+  "legacy": {
+    "hoverNat": null,
+    "hoverBool": null,
+    "definition": {
+      "file": "identity.stella",
+      "selection": {
+        "start": {
+          "character": 3,
+          "line": 1
+        },
+        "end": {
+          "character": 11,
+          "line": 1
+        }
+      }
+    },
+    "diagnostics": {
+      "identity": [],
+      "boolean": [],
+      "wrong-type": []
+    },
+    "capabilities": {
+      "hover": true,
+      "definition": true
+    },
+    "exit": 0
+  },
+  "order": {
+    "status": "passed",
+    "serverSha256": "68380ef5fe1fbac17e036cb6e9a262cb2da8a0fbe66a9cafdbfb2f533ccbf1df",
+    "changesPerBurst": 48,
+    "cycles": [
+      {
+        "version": 50,
+        "publicationCount": 48,
+        "elapsedMs": 479
+      },
+      {
+        "version": 99,
+        "publicationCount": 48,
+        "elapsedMs": 525
+      },
+      {
+        "version": 148,
+        "publicationCount": 48,
+        "elapsedMs": 515
+      }
+    ]
+  }
+}
