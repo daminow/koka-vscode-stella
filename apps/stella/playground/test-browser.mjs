@@ -68,10 +68,10 @@ try {
   await expect(status).toHaveText('Пройдено 2 из 2.')
   await page.setViewportSize({width:390,height:844})
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth))
-  await expect(button('Проверить')).toBeVisible()
+  await expect(page.getByRole('button',{name:/^Проверить(?:\s|$)/u})).toBeVisible()
   const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')
   assert.ok(csp.includes("connect-src 'none'") && csp.includes('worker-src blob:') && !csp.includes("'unsafe-eval'"))
-  await expect(page.locator('#license-notices')).toContainText('MIT License')
+  assert.match(JSON.parse(await page.locator('#license-notices').textContent()), /MIT License/)
   assert.deepEqual(errors,[])
   assert.deepEqual(remote,[])
   const data = {engine,browser:browser.version(),exerciseCount:tasks.length,htmlSha256:createHash('sha256').update(fs.readFileSync(file)).digest('hex'),

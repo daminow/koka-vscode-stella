@@ -8,7 +8,7 @@ const {spawnSync} = require('node:child_process');
 
 const project = path.resolve(__dirname, '../../..');
 const guide = path.join(project, 'docs/ru/stella');
-const cli = path.resolve(process.argv[2] ?? path.join(project, 'apps/stella/dist/stella-check.cjs'));
+const cli = path.resolve(process.argv[2] ?? path.join(require('../scripts/generation.cjs')(), 'dist/stella-check.cjs'));
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'stella-learning-'));
 function check(files, exit) {
   const result = spawnSync(process.execPath, [cli, '--json', ...files],
