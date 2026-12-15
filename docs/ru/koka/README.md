@@ -13,7 +13,7 @@
 
 ## Разобрать эффекты в редакторе
 
-[Koka Learning](https://github.com/daminow/koka-vscode-stella/releases/tag/koka-learning-v0.2.0) добавляет команду **Explain Type and Effects** к официальному расширению Koka. С ней можно сравнить обычную функцию, функцию с `console` и пользовательский эффект `ask` в одном упражнении. Ещё три задачи посвящены доставке, табло очков и диспетчеру дрона. [Пошаговое упражнение](../../../apps/koka-learning/README.md)
+[Koka Learning](../../../apps/koka-learning/README.md) добавляет команду **Explain Type and Effects** к официальному расширению Koka. С ней можно сравнить обычную функцию, функцию с `console` и пользовательский эффект `ask` в одном упражнении. Ещё три задачи посвящены доставке, табло очков и диспетчеру дрона. [Пошаговое упражнение](../../../apps/koka-learning/README.md)
 
 ## Своя команда в VS Code
 
