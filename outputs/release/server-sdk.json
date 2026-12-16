@@ -1,0 +1,16 @@
+{
+  "compiler": "3.2.9",
+  "archiveSHA256": "14b9038e62571df6e6488bee9245fdd870652fda42386c8160520bd86e11b44b",
+  "original": {
+    "before": "Word: alpha",
+    "after": "Word: beta",
+    "code": 0,
+    "protocol": "stdio LSP"
+  },
+  "modifiedKokaHandler": {
+    "before": "Token: alpha",
+    "after": "Token: beta",
+    "code": 0,
+    "protocol": "stdio LSP"
+  }
+}

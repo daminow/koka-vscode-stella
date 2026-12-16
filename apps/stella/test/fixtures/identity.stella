@@ -1,0 +1,3 @@
+language core;
+fn identity(n : Nat) -> Nat { return n }
+fn main(x : Nat) -> Nat { return identity(x) }

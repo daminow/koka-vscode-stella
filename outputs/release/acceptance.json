@@ -1,0 +1,120 @@
+{
+  "stellaVsix": "f00ba4edfb6dcab794eff953a9d02b448cfdd746db5b41837acc38c893f14a17",
+  "client": "a6a1ce42494ee81a562978ac1cee1ab65f07c036c1a7dd34fe09fd2b477ac309",
+  "server": "bfad9b9836a352fb87a9cd8325e66d1eeaa9ebb995ae1444a9cc8e2ca6d41390",
+  "sdk": "05e7c10e5e9d9f774caafaef4d9fe4566b23099b02583e79c0f02ee418e5ed4d",
+  "serverSdk": "14b9038e62571df6e6488bee9245fdd870652fda42386c8160520bd86e11b44b",
+  "hosts": {
+    "target": [
+      "installed-extension",
+      "textmate-keyword",
+      "stella-snippet",
+      "one-server-process",
+      "definition",
+      "type-error-range",
+      "hover-Nat-Bool",
+      "stale-selection-refused",
+      "unsaved-restart",
+      "utf16-tree-selection"
+    ],
+    "lower": [
+      "installed-extension",
+      "textmate-keyword",
+      "stella-snippet",
+      "one-server-process",
+      "definition",
+      "type-error-range",
+      "hover-Nat-Bool",
+      "stale-selection-refused",
+      "unsaved-restart",
+      "utf16-tree-selection"
+    ],
+    "restricted": [
+      "installed-extension",
+      "textmate-keyword",
+      "stella-snippet",
+      "restricted-start-refused",
+      "zero-server-processes"
+    ],
+    "lower-restricted": [
+      "installed-extension",
+      "textmate-keyword",
+      "stella-snippet",
+      "restricted-start-refused",
+      "zero-server-processes"
+    ],
+    "reference": [
+      "installed-extension",
+      "textmate-keyword",
+      "stella-snippet",
+      "one-server-process",
+      "definition",
+      "reference-server-compatibility"
+    ]
+  },
+  "packagedServer": {
+    "hoverNat": {
+      "kind": "markdown",
+      "value": "Nat"
+    },
+    "hoverBool": {
+      "kind": "markdown",
+      "value": "Bool"
+    },
+    "definition": {
+      "file": "identity.stella",
+      "selection": {
+        "start": {
+          "line": 1,
+          "character": 3
+        },
+        "end": {
+          "line": 1,
+          "character": 11
+        }
+      }
+    },
+    "diagnostics": {
+      "identity": [],
+      "boolean": [],
+      "wrong-type": [
+        {
+          "message": "While validating the AstNode 'flag', this error is found: The return type of function main is Bool, but the declared return type is Nat\n-> The type 'Bool' is not assignable to the type 'Nat'.",
+          "range": {
+            "start": {
+              "line": 1,
+              "character": 37
+            },
+            "end": {
+              "line": 1,
+              "character": 41
+            }
+          }
+        }
+      ]
+    },
+    "capabilities": {
+      "hover": true,
+      "definition": true
+    },
+    "boundedTree": {
+      "functions": 64,
+      "iterations": 15,
+      "medianMs": 1,
+      "p95Ms": 1
+    },
+    "treeChecks": [
+      "current",
+      "wrong-version",
+      "wrong-digest",
+      "malformed",
+      "outside-workspace",
+      "partial-syntax-recovery",
+      "max-depth",
+      "max-nodes",
+      "unicode-path",
+      "closed"
+    ],
+    "exit": 0
+  }
+}

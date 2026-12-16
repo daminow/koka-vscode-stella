@@ -1,0 +1,155 @@
+'use strict';
+const {fork} = require('node:child_process');
+const {pathToFileURL} = require('node:url');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const {createHash} = require('node:crypto');
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+const digest = text => createHash('sha256').update(text, 'utf8').digest('hex');
+
+async function probe(modulePath, legacy = false) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'stella-ipc-'));
+  const docs = {};
+  for (const name of ['identity', 'boolean', 'wrong-type']) {
+    const file = name === 'boolean' ? 'пример Bool 🦷.stella' : name + '.stella';
+    const text = fs.readFileSync(path.join(__dirname, 'fixtures', name + '.stella'), 'utf8');
+    fs.writeFileSync(path.join(root, file), text);
+    docs[name] = {uri: pathToFileURL(path.join(root, file)).href, text, languageId: 'stella', version: 1};
+  }
+  const child = fork(path.resolve(modulePath), ['--node-ipc'], {
+    cwd: root, env: {STELLA_WORKSPACE_ROOT: root}, execArgv: [], stdio: ['ignore', 'ignore', 'pipe', 'ipc'],
+  });
+  const pending = new Map();
+  const diagnostics = new Map();
+  const exited = new Promise(resolve => child.once('close', resolve));
+  let next = 0;
+  let stderr = '';
+  child.stderr.on('data', bytes => { stderr = (stderr + bytes.toString()).slice(-500); });
+  child.on('message', message => {
+    if (message.method && message.id !== undefined) {
+      const result = message.method === 'workspace/configuration' ? message.params.items.map(() => null) : null;
+      child.send({jsonrpc: '2.0', id: message.id, result});
+    } else if (message.method === 'textDocument/publishDiagnostics') {
+      diagnostics.set(message.params.uri, message.params.diagnostics);
+    } else if (pending.has(message.id)) {
+      pending.get(message.id)(message);
+    }
+  });
+  function notify(method, params) { child.send({jsonrpc: '2.0', method, params}); }
+  function request(method, params) {
+    return new Promise((resolve, reject) => {
+      const id = ++next;
+      const timer = setTimeout(() => {
+        pending.delete(id);
+        reject(Error('Timed out waiting for ' + method + ' ' + stderr));
+      }, 8000);
+      pending.set(id, message => {
+        clearTimeout(timer);
+        pending.delete(id);
+        if (message.error) reject(Object.assign(Error(message.error.message), {code: message.error.code}));
+        else resolve(message.result);
+      });
+      child.send({jsonrpc: '2.0', id, method, params});
+    });
+  }
+  const position = (doc, line, character) => ({textDocument: {uri: doc.uri}, position: {line, character}});
+  const tree = params => request('kokaStella/syntaxTree', params);
+  async function current(params) {
+    for (let i = 0; i < 40; i++) {
+      try { return await tree(params); }
+      catch (error) { if (error.code !== -32801 || i === 39) throw error; await delay(60); }
+    }
+  }
+  try {
+    const rootUri = pathToFileURL(root).href;
+    const init = await request('initialize', {processId: process.pid, rootUri,
+      workspaceFolders: [{uri: rootUri, name: 'test'}], capabilities: {workspace: {}, textDocument: {}}});
+    notify('initialized', {});
+    for (const doc of Object.values(docs)) notify('textDocument/didOpen', {textDocument: doc});
+    for (let i = 0; i < 120 && diagnostics.size < 3; i++) await delay(50);
+    assert.ok(Object.values(docs).every(doc => diagnostics.has(doc.uri)), 'Missing diagnostics publication');
+    const hover = async doc => {
+      const character = doc.text.split('\n')[1].lastIndexOf('return ') + 7;
+      return (await request('textDocument/hover', position(doc, 1, character)))?.contents ?? null;
+    };
+    const hoverNat = await hover(docs.identity);
+    const hoverBool = await hover(docs.boolean);
+    const definitions = await request('textDocument/definition', position(docs.identity, 2, 35));
+    const target = definitions?.find(link => link.targetUri === docs.identity.uri && link.targetSelectionRange.start.line === 1);
+    assert.deepEqual(target?.targetSelectionRange, {start: {line: 1, character: 3}, end: {line: 1, character: 11}});
+    const result = {
+      hoverNat, hoverBool, definition: {file: 'identity.stella', selection: target.targetSelectionRange},
+      diagnostics: Object.fromEntries(Object.entries(docs).map(([name, doc]) =>
+        [name, diagnostics.get(doc.uri).map(d => ({message:d.message, range:d.range}))])),
+      capabilities: {hover: !!init.capabilities.hoverProvider, definition: !!init.capabilities.definitionProvider},
+    };
+    if (!legacy) {
+      assert.equal(hoverNat?.value, 'Nat');
+      assert.equal(hoverBool?.value, 'Bool');
+      const problem = result.diagnostics['wrong-type'].find(d => /Bool/.test(d.message) && /Nat/.test(d.message));
+      assert.deepEqual(problem?.range, {start: {line: 1, character: 37}, end: {line: 1, character: 41}});
+      assert.deepEqual(result.diagnostics.identity, []); assert.deepEqual(result.diagnostics.boolean, []);
+      const doc = docs.identity;
+      const params = {schema: 1, uri: doc.uri, version: 1, digest: digest(doc.text)};
+      const snapshot = await current(params);
+      assert.equal(snapshot.partial, false);
+      assert.equal(snapshot.digest, params.digest); assert.equal(snapshot.tree.kind, 'Program');
+      assert.ok(snapshot.tree.children.some(node => node.name === 'identity'));
+      await assert.rejects(tree({...params, version: 2}), error => error.code === -32801);
+      await assert.rejects(tree({...params, digest: digest('unrelated text')}), error => error.code === -32801);
+      await assert.rejects(tree({...params, digest: []}), error => error.code === -32602);
+      const outside = pathToFileURL(path.join(__dirname, 'fixtures/identity.stella')).href;
+      notify('textDocument/didOpen', {textDocument: {...doc, uri: outside}});
+      await assert.rejects(tree({...params, uri: outside}), error => error.code === -32602);
+      assert.equal(diagnostics.has(outside), false);
+      const broken = 'language core;\nfn incomplete(x : Nat) -> Nat { return x\n';
+      notify('textDocument/didChange', {textDocument: {uri: doc.uri, version: 2}, contentChanges: [{text: broken}]});
+      const recovered = await current({...params, version: 2, digest: digest(broken)});
+      assert.equal(recovered.partial, true);
+      const nested = 'language core;\nfn deep(n : Nat) -> Nat { return ' + 'succ('.repeat(80) + 'n' + ')'.repeat(80) + ' }\n';
+      const many = 'language core;\n' + Array.from({length: 2150}, (_, i) =>
+        'fn f' + i + '(n : Nat) -> Nat { return n }\n').join('');
+      let version = 2;
+      for (const text of [nested, many]) {
+        version++;
+        notify('textDocument/didChange', {textDocument: {uri: doc.uri, version}, contentChanges: [{text}]});
+        await assert.rejects(current({...params, version, digest: digest(text)}), error => error.code === -32001);
+      }
+      const bounded = 'language core;\n' + Array.from({length: 64}, (_, i) =>
+        'fn f' + i + '(n : Nat) -> Nat { return n }\n').join('');
+      version++;
+      notify('textDocument/didChange', {textDocument: {uri: doc.uri, version}, contentChanges: [{text: bounded}]});
+      const boundedParams = {...params, version, digest: digest(bounded)};
+      await current(boundedParams);
+      const timings = [];
+      for (let i = 0; i < 15; i++) {
+        const start = performance.now();
+        const answer = await tree(boundedParams);
+        assert.equal(answer.tree.children.filter(node => node.kind === 'DeclFun').length, 64);
+        timings.push(performance.now() - start);
+      }
+      timings.sort((a, b) => a - b);
+      result.boundedTree = {functions: 64, iterations: timings.length, medianMs: Math.round(timings[7]), p95Ms: Math.round(timings[14])};
+      notify('textDocument/didClose', {textDocument: {uri:doc.uri}});
+      await assert.rejects(tree(params), error => error.code === -32801);
+      result.treeChecks = ['current', 'wrong-version', 'wrong-digest', 'malformed', 'outside-workspace', 'partial-syntax-recovery', 'max-depth', 'max-nodes', 'unicode-path', 'closed'];
+    }
+    await request('shutdown', null);
+    notify('exit');
+    const timeout = setTimeout(() => child.kill(), 3000);
+    try { assert.equal(await exited, 0); } finally { clearTimeout(timeout); }
+    result.exit = 0;
+    return result;
+  } finally {
+    if (child.exitCode === null && child.signalCode === null) child.kill();
+    await exited;
+    fs.rmSync(root, {recursive: true, force: true});
+  }
+}
+if (require.main === module) {
+  probe(process.argv[2], process.argv.includes('--legacy')).then(result => console.log(JSON.stringify(result, null, 2)))
+    .catch(error => { console.error(error); process.exitCode = 1; });
+}
+module.exports = {probe};

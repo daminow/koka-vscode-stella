@@ -1,0 +1,78 @@
+"""Install a released VSIX into an isolated macOS profile and run its host tests."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+
+def invoke(command, env, seconds, log):
+    with log.open('a') as stream:
+        result = subprocess.run(list(map(str, command)), env=env, cwd=log.parent, stdout=stream,
+                                stderr=subprocess.STDOUT, timeout=seconds)
+    if result.returncode:
+        raise RuntimeError(f'Editor returned {result.returncode}. See {log}')
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--app', type=Path, required=True)
+    parser.add_argument('--vsix', type=Path, required=True)
+    parser.add_argument('--report', type=Path, required=True)
+    parser.add_argument('--restricted', action='store_true')
+    parser.add_argument('--reference-vsix', type=Path, help='Run the client compatibility check with the known reference server')
+    args = parser.parse_args()
+    vsix = args.vsix.resolve(strict=True)
+    editor = args.app.resolve(strict=True) / 'Contents'
+    binary = editor / 'MacOS/Code'
+    cli = editor / 'Resources/app/out/cli.js'
+    # Keep paths below Darwin's Unix-domain socket length limit.
+    work = Path(tempfile.mkdtemp(prefix='st-host-', dir='/tmp'))
+    profile = work / 'p'
+    workspace = work / 'w'
+    workspace.mkdir()
+    shutil.copyfile(ROOT / 'test/fixtures/identity.stella', workspace / 'identity.stella')
+    if args.restricted:
+        (workspace / 'restricted').touch()
+    settings = profile / 'User/settings.json'
+    settings.parent.mkdir(parents=True)
+    settings.write_text(json.dumps({'security.workspace.trust.startupPrompt':'never', 'extensions.autoUpdate':False,
+                                   'extensions.autoCheckUpdates':False, 'update.mode':'none', 'telemetry.telemetryLevel':'off',
+                                   'editor.inlineSuggest.enabled':False, 'workbench.startupEditor':'none'}))
+    base = [f'--user-data-dir={profile}', f'--extensions-dir={work / "ext"}']
+    env = {key:value for key,value in os.environ.items() if key in ('HOME','USER','PATH','TMPDIR','LANG','SHELL','LOGNAME','LC_ALL')}
+    log = work / 'editor.log'
+    try:
+        invoke([binary, cli, *base, '--install-extension', vsix, '--force'], {**env,'ELECTRON_RUN_AS_NODE':'1'}, 55, log)
+        if args.reference_vsix:
+            expected = '3b76346759933d0bd43facf18a35c5482b3443856eb8e65795b74f0ad595b4a7'
+            if hashlib.sha256(args.reference_vsix.read_bytes()).hexdigest() != expected:
+                raise ValueError('Unexpected reference VSIX')
+            with zipfile.ZipFile(args.reference_vsix) as reference:
+                server_bytes = reference.read('extension/out/language/main.cjs')
+            [destination] = list((work/'ext').glob('stella-koka.stella-koka-*/dist/server.cjs'))
+            destination.write_bytes(server_bytes)
+            (workspace/'reference').touch()
+        invoke([binary, *base, '--disable-telemetry','--disable-updates','--skip-welcome','--skip-release-notes',
+                *([] if args.restricted else ['--disable-workspace-trust']),
+                f'--extensionDevelopmentPath={ROOT / "test/driver"}',
+                f'--extensionTestsPath={ROOT / "test/driver/host.cjs"}', workspace], env, 110, log)
+        result = json.loads((workspace/'result.json').read_text())
+        if result.get('error') or not result.get('checks'):
+            raise ValueError(result)
+        result['vsixSha256'] = hashlib.sha256(vsix.read_bytes()).hexdigest()
+        if args.reference_vsix:
+            result['referenceVsixSha256'] = expected
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        args.report.write_text(json.dumps(result, indent=2) + '\n')
+        print(json.dumps(result))
+    except Exception:
+        if (workspace/'result.json').exists(): print((workspace/'result.json').read_text())
+        print('Diagnostic directory:', work)
+        raise
+    else:
+        shutil.rmtree(work)

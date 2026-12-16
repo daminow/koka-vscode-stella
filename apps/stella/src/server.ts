@@ -1,0 +1,153 @@
+import { AstUtils, URI, type AstNode } from 'langium';
+import { startLanguageServer } from 'langium/lsp';
+import { NodeFileSystemProvider } from 'langium/node';
+import { createConnection, ProposedFeatures, ResponseError, LSPErrorCodes } from 'vscode-languageserver/node';
+import { createHash, randomUUID } from 'node:crypto';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { realpathSync } from 'node:fs';
+import { createStellaServices } from '../.tmp/upstream/src/language/stella-module.js';
+import { workspaceScope } from './scope.cjs';
+
+const scope = workspaceScope(process.env.STELLA_WORKSPACE_ROOT);
+const session = randomUUID();
+const connection = createConnection(ProposedFeatures.all);
+const rootUri = pathToFileURL(scope.root).href;
+const registerInitialize = connection.onInitialize.bind(connection);
+connection.onInitialize = handler => registerInitialize((params, token, progress, result) =>
+  handler({...params, rootPath: scope.root, rootUri, workspaceFolders: [{name: 'Stella', uri: rootUri}]}, token, progress, result));
+
+// The server receives the same document boundary as the language client, including
+// documents already open in another folder when a session starts or reconnects.
+const registerOpen = connection.onDidOpenTextDocument.bind(connection);
+connection.onDidOpenTextDocument = handler => registerOpen(params => {
+  const doc = params.textDocument;
+  if (doc.languageId === 'stella' && scope.contains(doc.uri)) return handler(params);
+});
+const registerChange = connection.onDidChangeTextDocument.bind(connection);
+connection.onDidChangeTextDocument = handler => registerChange(params => {
+  if (scope.contains(params.textDocument.uri)) return handler(params);
+});
+
+class ScopedFiles extends NodeFileSystemProvider {
+  private check(uri: URI, directories = false) {
+    if (!scope.contains(uri, directories)) throw new Error('Outside Stella workspace');
+  }
+  override async stat(uri: URI) { this.check(uri, true); return super.stat(uri); }
+  override statSync(uri: URI) { this.check(uri, true); return super.statSync(uri); }
+  override async exists(uri: URI) { return this.existsSync(uri); }
+  override existsSync(uri: URI) { return scope.contains(uri, true); }
+  override async readFile(uri: URI) { this.check(uri); return super.readFile(uri); }
+  override readFileSync(uri: URI) { this.check(uri); return super.readFileSync(uri); }
+  override async readBinary(uri: URI) { this.check(uri); return super.readBinary(uri); }
+  override readBinarySync(uri: URI) { this.check(uri); return super.readBinarySync(uri); }
+  override async readDirectory(uri: URI) {
+    this.check(uri, true);
+    return (await super.readDirectory(uri)).filter(entry => !entry.dirent.isSymbolicLink() && scope.contains(entry.uri, true));
+  }
+  override readDirectorySync(uri: URI) {
+    this.check(uri, true);
+    return super.readDirectorySync(uri).filter(entry => !entry.dirent.isSymbolicLink() && scope.contains(entry.uri, true));
+  }
+}
+
+const {shared, Stella} = createStellaServices({connection, fileSystemProvider: () => new ScopedFiles()});
+const modified = () => new ResponseError(LSPErrorCodes.ContentModified, 'Content modified');
+const limits = {inputBytes: 1024 * 1024, outputBytes: 2 * 1024 * 1024, nodes: 10000, depth: 128};
+const parserNestingLimit = 64;
+const activeTrees = new Set<string>();
+
+// Filter pathological nesting before entering the third-party recursive parser.
+// Lexing discards comments, so delimiter characters inside comments do not count.
+const parser = Stella.parser.LangiumParser;
+const parseDocument = parser.parse.bind(parser);
+const overBudget = new WeakMap<object, string>();
+parser.parse = function(input, options) {
+  let exhausted = false;
+  let openDelimiters = 0;
+  for (let index = 0; !exhausted && openDelimiters <= parserNestingLimit && index < input.length; index++) {
+    if ('([{'.includes(input[index])) openDelimiters++;
+  }
+  if (!exhausted && openDelimiters > parserNestingLimit) {
+    let nesting = 0;
+    for (const token of Stella.parser.Lexer.tokenize(input).tokens) {
+      if (token.image === '(' || token.image === '[' || token.image === '{') nesting++;
+      if (token.image === ')' || token.image === ']' || token.image === '}') nesting = Math.max(0, nesting - 1);
+      if (nesting > parserNestingLimit) { exhausted = true; break; }
+    }
+  }
+  if (!exhausted) {
+    try { return parseDocument(input, options); }
+    catch (error) {
+      if (!(error instanceof RangeError) || !/call stack/i.test(error.message)) throw error;
+    }
+  }
+  const result = parseDocument('', options);
+  overBudget.set(result, createHash('sha256').update(input, 'utf8').digest('hex'));
+  for (const error of result.parserErrors) error.message = 'Document exceeds the Stella parser budget.';
+  return result;
+};
+
+interface TreeNode {
+  kind: string;
+  name: string;
+  start: number;
+  end: number;
+  children: TreeNode[];
+}
+
+async function syntaxTree(params, cancel) {
+  if (params?.schema !== 1 || typeof params.uri !== 'string' || params.uri.length > 8192 || !Number.isSafeInteger(params.version) ||
+      typeof params.digest !== 'string' || !/^[a-f0-9]{64}$/.test(params.digest) || !scope.contains(params.uri)) {
+    throw new ResponseError(-32602, 'Invalid syntax tree request');
+  }
+  const parsed = shared.workspace.LangiumDocuments.getDocument(URI.parse(params.uri));
+  const open = shared.workspace.TextDocuments.get(params.uri);
+  if (parsed && overBudget.get(parsed.parseResult) === params.digest && open?.version === params.version &&
+      createHash('sha256').update(open.getText(), 'utf8').digest('hex') === params.digest) {
+    throw new ResponseError(-32001, 'Document exceeds the Stella parser budget');
+  }
+  const root = parsed?.parseResult.value;
+  const text = root?.$cstNode?.root.fullText;
+  if (!open || !root || typeof text !== 'string' || open.version !== params.version || text !== open.getText()) throw modified();
+  if (Buffer.byteLength(text, 'utf8') > limits.inputBytes) throw new ResponseError(-32001, 'Syntax tree input exceeds limits');
+  if (/[\uD800-\uDFFF]/u.test(text)) throw new ResponseError(-32602, 'Unsupported document encoding');
+  const digest = createHash('sha256').update(text, 'utf8').digest('hex');
+  if (digest !== params.digest) throw modified();
+  const parse = parsed.parseResult;
+  const partial = parse.parserErrors.length !== 0 || parse.lexerErrors.length !== 0;
+  const envelope = {schema: 1, uri: params.uri, version: open.version, digest, session, partial};
+  let bytes = Buffer.byteLength(JSON.stringify({...envelope, tree: null}), 'utf8') - 4;
+  let count = 0;
+  async function visit(node: AstNode, depth: number): Promise<TreeNode> {
+    if (++count > limits.nodes || depth > limits.depth) throw new ResponseError(-32001, 'Syntax tree exceeds limits');
+    if (count % 64 === 0) await new Promise<void>(resolve => setImmediate(resolve));
+    if (cancel.isCancellationRequested) throw new ResponseError(LSPErrorCodes.RequestCancelled, 'Cancelled');
+    const cst = node.$cstNode;
+    if (!cst) throw modified();
+    const name = 'name' in node && typeof node.name === 'string' ? node.name.slice(0, 80) : '';
+    const children: TreeNode[] = [];
+    const record = {kind: node.$type, name, start: cst.offset, end: cst.end, children};
+    bytes += Buffer.byteLength(JSON.stringify(record), 'utf8');
+    if (bytes > limits.outputBytes) throw new ResponseError(-32001, 'Syntax tree output exceeds limits');
+    for (const child of AstUtils.streamContents(node)) {
+      if (children.length) bytes++;
+      children.push(await visit(child, depth + 1));
+    }
+    return record;
+  }
+  const tree = await visit(root, 0);
+  const latest = shared.workspace.TextDocuments.get(params.uri);
+  if (latest !== open || latest.version !== params.version || parsed?.parseResult.value !== root) throw modified();
+  return {...envelope, tree};
+}
+
+connection.onRequest('kokaStella/syntaxTree', async (params, cancel) => {
+  const uri = params?.uri;
+  if (typeof uri !== 'string' || uri.length > 8192 || !scope.contains(uri)) throw new ResponseError(-32602, 'Invalid syntax tree URI');
+  const key = realpathSync.native(fileURLToPath(uri));
+  if (activeTrees.has(key) || activeTrees.size >= 2) throw new ResponseError(-32002, 'A syntax tree request is already in progress');
+  activeTrees.add(key);
+  try { return await syntaxTree(params, cancel); }
+  finally { activeTrees.delete(key); }
+});
+startLanguageServer(shared);

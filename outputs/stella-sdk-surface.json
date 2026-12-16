@@ -1,0 +1,25 @@
+{
+  "consumers": {
+    "apps/stella/src": [
+      "@koka-vscode/sdk",
+      "vscode/bridge",
+      "vscode/session"
+    ],
+    "examples/document-command": [
+      "./sdk/host.cjs",
+      "vscode/bridge",
+      "vscode/document"
+    ]
+  },
+  "privateImport": "rejected as expected",
+  "checks": {
+    "public-api": "passed",
+    "wrong-type": "rejected as expected",
+    "wrong-effect": "rejected as expected",
+    "session-api": "passed",
+    "sessionRuntimeAndLateKokaException": "passed"
+  },
+  "sdkSha256": "05e7c10e5e9d9f774caafaef4d9fe4566b23099b02583e79c0f02ee418e5ed4d",
+  "compiler": "3.2.9",
+  "backend": "jsnode"
+}

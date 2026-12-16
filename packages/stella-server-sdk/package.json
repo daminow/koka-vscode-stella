@@ -1,0 +1,8 @@
+{
+  "name": "stella-server-sdk",
+  "version": "0.1.0",
+  "private": true,
+  "exports": "./server.cjs",
+  "engines": { "node": ">=22" },
+  "files": ["server.cjs", "stella", "README.md"]
+}
