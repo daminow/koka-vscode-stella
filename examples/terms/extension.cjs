@@ -9,7 +9,7 @@ let client;
 async function activate(context) {
   const {pathToFileURL} = require('node:url');
   const guide = await import(pathToFileURL(context.asAbsolutePath('dist/koka/guide_dash_command.mjs')).href);
-  const current = activateOwned(context, owner => {
+  return activateOwned(context, async owner => {
     const workbench = createWorkbench(vscode, owner, createDocumentScope(vscode.window, owner));
     const guideHost = createEditorHost(vscode, context, owner, 'Terms');
     workbench.command('kokaTerms.openGuide', () => undefined, () =>
@@ -21,20 +21,23 @@ async function activate(context) {
       transport: TransportKind.stdio,
       options: {execArgv: []},
     };
-    return new LanguageClient('kokaTerms', 'Terms', server, {
+    const current = new LanguageClient('kokaTerms', 'Terms', server, {
       documentSelector: [{language: 'koka-terms', scheme: 'file'}],
       markdown: {isTrusted: false, supportHtml: false},
     });
+    client = current;
+    try {
+      await current.start();
+      if (owner.signal.aborted) throw Error('Terms activation cancelled.');
+      return {ready: () => current.isRunning()};
+    } catch (error) {
+      if (client === current) {
+        client = undefined;
+        await current.dispose();
+      }
+      throw error;
+    }
   });
-  client = current;
-  try {
-    await current.start();
-    return {ready: () => current.isRunning()};
-  } catch (error) {
-    await current.dispose();
-    if (client === current) client = undefined;
-    throw error;
-  }
 }
 
 async function deactivate() {

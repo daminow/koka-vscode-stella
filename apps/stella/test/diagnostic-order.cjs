@@ -118,6 +118,9 @@ async function probe(server) {
         return received.at(-1).count === 0 && Date.now() - stableSince >= 350;
       });
       assert.equal(received.at(-1).count, 0);
+      assert.equal(received.at(-1).version, version);
+      assert.ok(received.every((row, i) => Number.isInteger(row.version) &&
+        (!i || row.version >= received[i - 1].version)));
       cycles.push({version, publicationCount: publications - initial, elapsedMs: Math.round(performance.now() - start)});
     }
     await request('shutdown', null);

@@ -8,8 +8,8 @@ import {readTar} from '../../tools/archives.mjs'
 const source = path.dirname(fileURLToPath(import.meta.url))
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(),'server-consumer-'))
 try {
-  const members = await readTar(path.resolve(source,'../../outputs/release/stella-server-sdk-0.2.0.tar.gz'),
-    'f5ba3c5c9db1f7dc17971aead543aa6a23328039e521a8cc170cb6e8e91d8206',name=>['server.cjs','stella/server/hover.kk','README.md','package.json'].includes(name))
+  const members = await readTar(path.resolve(source,'../../outputs/release/stella-server-sdk-0.2.2.tar.gz'),
+    '7bb7a21a1caad934e6a11629f27b82179ce66a6faa76a2f907b7b15227638944',name=>['server.cjs','stella/server/hover.kk','README.md','package.json'].includes(name))
   if (members.size!==4) throw Error('Incomplete server SDK')
   for (const [index,prefix] of ['Word: ','Token: '].entries()) {
     const work = path.join(tmp,String(index)), sdk=path.join(work,'sdk')

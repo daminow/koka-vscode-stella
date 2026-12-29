@@ -1,0 +1,10 @@
+{
+  "publisher": "stella-koka",
+  "name": "todo-doctor",
+  "title": "Todo Doctor",
+  "version": "0.1.0",
+  "diagnostics": {
+    "languages": ["plaintext"],
+    "extensions": [".todo.txt"]
+  }
+}

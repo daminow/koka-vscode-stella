@@ -1,0 +1,10 @@
+{
+  "version": "1.150.0",
+  "platform": "darwin",
+  "checks": [
+    "active-document",
+    "no-editor"
+  ],
+  "profileShutdown": "exited",
+  "vsixSha256": "a3aaa2c52a64ffcc04426a9c72073cabfa620a8cb2421e54c27dc3149c3c623c"
+}

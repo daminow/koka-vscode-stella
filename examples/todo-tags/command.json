@@ -1,0 +1,11 @@
+{
+  "publisher": "stella-koka",
+  "name": "todo-tags",
+  "title": "Todo Tags",
+  "version": "0.1.0",
+  "assist": {
+    "languages": ["plaintext"],
+    "extensions": [".todo.txt"],
+    "triggers": ["@", "#"]
+  }
+}

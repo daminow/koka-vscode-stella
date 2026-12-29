@@ -8,7 +8,7 @@ exports.activate = async function activate(context) {
   if (!/^generation-[A-Za-z0-9]+$/.test(name)) throw Error('Invalid compiled generation');
   const runtime = context.asAbsolutePath('.runtime/' + name);
   const {activateOwned, createEditorHost, runKoka} = require(path.join(runtime, 'host.cjs'));
-  const {run} = await import(pathToFileURL(path.join(runtime, 'lesson.mjs')).href);
+  const {run} = await import(pathToFileURL(path.join(runtime, 'entry.mjs')).href);
   activateOwned(context, owner => {
     const host = createEditorHost(vscode, context, owner, 'Koka Example');
     owner.use(vscode.commands.registerCommand('kokaExample.currentFileLabel', () =>

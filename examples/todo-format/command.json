@@ -1,0 +1,10 @@
+{
+  "publisher": "stella-koka",
+  "name": "todo-format",
+  "title": "Todo Format",
+  "version": "0.1.0",
+  "onSave": {
+    "languages": ["plaintext"],
+    "extensions": [".todo.txt"]
+  }
+}

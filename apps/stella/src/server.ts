@@ -21,10 +21,20 @@ connection.onInitialize = handler => registerInitialize((params, token, progress
 
 // The server receives the same document boundary as the language client, including
 // documents already open in another folder when a session starts or reconnects.
+const openings = new Map<string, string>();
+const registerClose = connection.onDidCloseTextDocument.bind(connection);
+connection.onDidCloseTextDocument = handler => registerClose(params => {
+  openings.delete(URI.parse(params.textDocument.uri).toString());
+  return handler(params);
+});
 const registerOpen = connection.onDidOpenTextDocument.bind(connection);
 connection.onDidOpenTextDocument = handler => registerOpen(params => {
   const doc = params.textDocument;
-  if (doc.languageId === 'stella' && scope.contains(doc.uri)) return handler(params);
+  if (doc.languageId === 'stella' && scope.contains(doc.uri)) {
+    const opening = (params as {opening?: string}).opening;
+    if (typeof opening === 'string') openings.set(URI.parse(doc.uri).toString(), opening);
+    return handler(params);
+  }
 });
 const registerChange = connection.onDidChangeTextDocument.bind(connection);
 connection.onDidChangeTextDocument = handler => registerChange(params => {
@@ -53,7 +63,33 @@ class ScopedFiles extends NodeFileSystemProvider {
   }
 }
 
-const {shared, overBudget} = createAnalyzer({connection, fileSystemProvider: () => new ScopedFiles()});
+const {shared, Stella, overBudget} = createAnalyzer({connection, fileSystemProvider: () => new ScopedFiles()});
+// Keep the identity captured before asynchronous validation, never relabel an old result.
+const validator = Stella.validation.DocumentValidator;
+const validate = validator.validateDocument.bind(validator);
+const validated = new WeakMap<object, {open: TextDocument, version: number}>();
+validator.validateDocument = async (...args) => {
+  const doc = args[0];
+  const open = shared.workspace.TextDocuments.get(doc.uri.toString());
+  const version = open?.version;
+  const parsed = doc.parseResult;
+  const matches = open && (overBudget.has(parsed) || parsed.value.$cstNode?.root.fullText === open.getText());
+  const result = await validate(...args);
+  if (matches && version !== undefined && open && doc.parseResult === parsed) {
+    validated.set(result, {open, version});
+  }
+  return result;
+};
+const publish = connection.sendDiagnostics.bind(connection);
+connection.sendDiagnostics = params => {
+  const snapshot = validated.get(params.diagnostics);
+  const open = shared.workspace.TextDocuments.get(params.uri);
+  const opening = openings.get(params.uri);
+  if (!open) return publish({...params, diagnostics: []});
+  if (!snapshot || snapshot.open !== open || snapshot.version !== open.version) return Promise.resolve();
+  const message = {...params, version: snapshot.version};
+  return opening ? connection.sendNotification('kokaStella/diagnostics', {...message, opening}) : publish(message);
+};
 const modified = () => new ResponseError(LSPErrorCodes.ContentModified, 'Content modified');
 if (process.env.STELLA_DEFINITIONS === 'reference-0.1.3') {
   const registerDefinition = connection.onDefinition.bind(connection);

@@ -15,11 +15,11 @@ try {
     assert.equal(JSON.parse(fs.readFileSync(path.join(installed,'package.json'))).version,version)
     await assert.rejects(extractSdk(file,path.join(work,'wrong-pin'),'0'.repeat(64),version),/SHA-256/)
   }
-  const sdk = path.join(work,'0.2.0/package'), partial = path.join(work,'missing.tgz')
+  const sdk = path.join(work,'0.10.1/package'), partial = path.join(work,'missing.tgz')
   const names = fs.readdirSync(sdk,{recursive:true}).filter(s=>fs.statSync(path.join(sdk,s)).isFile() && path.basename(s)!=='workbench.kk')
   await tar.c({file:partial,cwd:sdk,gzip:true,prefix:'package'},names)
   const dest = path.join(work,'incomplete')
-  await assert.rejects(extractSdk(partial,dest,sha(fs.readFileSync(partial)),'0.2.0'),/Missing SDK file vscode\/workbench.kk/)
+  await assert.rejects(extractSdk(partial,dest,sha(fs.readFileSync(partial)),'0.10.1'),/Missing SDK file vscode\/workbench.kk/)
   assert.equal(fs.existsSync(dest),false)
-  console.log('Both SDK versions, pin mismatch and incomplete package checked')
+  console.log('All SDK versions, pin mismatch and incomplete package checked')
 } finally {fs.rmSync(work,{recursive:true,force:true})}

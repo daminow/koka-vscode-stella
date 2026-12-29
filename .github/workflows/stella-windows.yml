@@ -5,13 +5,38 @@ on:
   pull_request:
     paths:
       - 'outputs/release/*.vsix'
-      - 'tools/test-installed.mjs'
+      - 'tools/**'
+      - 'packages/**'
+      - 'examples/**'
+      - 'apps/**'
+      - 'verification/*.mjs'
+      - 'outputs/release/*.tgz'
+      - 'outputs/release/*.zip'
+      - 'outputs/release/*.tar.gz'
+      - 'package*.json'
       - '.github/workflows/stella-windows.yml'
 
 permissions:
   contents: read
 
 jobs:
+  headless:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - run: npm ci --ignore-scripts
+
+      - run: npm test
+
   installed:
     runs-on: windows-2022
     timeout-minutes: 22
@@ -62,9 +87,9 @@ jobs:
             node tools/test-installed.mjs $editor $vsix $profile "windows-reports/$profile-$env:CODE_VERSION.json"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-          node tools/test-installed.mjs $editor outputs/release/editor-effect-example-0.1.0.vsix editor "windows-reports/editor-$env:CODE_VERSION.json"
+          node tools/test-installed.mjs $editor outputs/release/editor-effect-example-0.1.3.vsix editor "windows-reports/editor-$env:CODE_VERSION.json"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node tools/test-installed.mjs $editor outputs/release/koka-terms-0.2.0.vsix terms "windows-reports/terms-$env:CODE_VERSION.json"
+          node tools/test-installed.mjs $editor outputs/release/koka-terms-0.2.2.vsix terms "windows-reports/terms-$env:CODE_VERSION.json"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Verify the Koka workspace and the installed learning extension
@@ -92,10 +117,10 @@ jobs:
           npm run test:example
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $editor = Join-Path $env:RUNNER_TEMP 'stella-code'
-          node tools/test-installed.mjs $editor outputs/release/koka-learning-0.2.1.vsix learning "windows-reports/learning-$env:CODE_VERSION.json"
+          node tools/test-installed.mjs $editor outputs/release/koka-learning-0.2.2.vsix learning "windows-reports/learning-$env:CODE_VERSION.json"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if ($env:CODE_VERSION -eq '1.150.0') {
-            node tools/test-installed.mjs $editor outputs/release/stella-koka-0.4.2.vsix old-server "windows-reports/old-server-$env:CODE_VERSION.json"
+            node tools/test-installed.mjs $editor outputs/release/stella-koka-0.4.4.vsix old-server "windows-reports/old-server-$env:CODE_VERSION.json"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
 

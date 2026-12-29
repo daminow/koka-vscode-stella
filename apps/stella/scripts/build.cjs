@@ -67,7 +67,7 @@ function publish(stage) {
 async function build(stage) {
   const assets = path.join(stage, 'assets');
   const output = path.join(stage, 'dist');
-  const archive = process.env.STELLA_SDK_ARCHIVE || path.resolve(root, '../../outputs/release/koka-vscode-sdk-0.2.0.tgz');
+  const archive = process.env.STELLA_SDK_ARCHIVE || path.resolve(root, '../../outputs/release/koka-vscode-sdk-0.10.1.tgz');
   if (!archive) throw Error('Set STELLA_SDK_ARCHIVE to the packaged Koka SDK');
   const checksum = digest(fs.readFileSync(archive));
   const sdk = path.join(temp, 'sdk-' + checksum);

@@ -24,7 +24,12 @@ export async function prepareUpstream(file, directory) {
     const rel = name.slice(prefix.length), dest = path.join(directory,rel)
     fs.mkdirSync(path.dirname(dest), {recursive:true})
     let content = bytes
-    if (rel === 'src/language/stella-module.ts') {
+    if (rel === 'src/language/stella.langium') {
+      // The pinned grammar declares a string token that no production consumes.
+      const unused = bytes.toString().match(/^terminal STRING: .+;$/m);
+      if (!unused) throw Error('Unexpected Stella grammar');
+      content = replaceOnce(bytes.toString(), unused[0], '');
+    } else if (rel === 'src/language/stella-module.ts') {
       content = 'import { DefaultDefinitionProvider, DefaultReferencesProvider } from "langium/lsp";\n' +
         replaceOnce(bytes.toString(),'    lsp: {\n','    lsp: {\n      DefinitionProvider: s => new DefaultDefinitionProvider(s),\n      ReferencesProvider: s => new DefaultReferencesProvider(s),\n')
     } else if (rel === 'src/language/type-system/stella-type-checker.ts') {

@@ -26,12 +26,13 @@ function compile(entry, dirs) {
 }
 try {
   const pins = JSON.parse(fs.readFileSync(path.join(root,'tools/sdk-pins.json')))
-  const sdk = await extractSdk(path.join(release,'koka-vscode-sdk-0.2.0.tgz'),temp,pins['0.2.0'],'0.2.0')
+  const version = terms ? '0.10.1' : '0.2.1'
+  const sdk = await extractSdk(path.join(release,'koka-vscode-sdk-'+version+'.tgz'),temp,pins[version],version)
   add('README.md',path.join(source,'README.md'))
   if (terms) {
     const server = path.join(temp,'server')
-    const files = await readTar(path.join(release,'stella-server-sdk-0.2.0.tar.gz'),
-      'f5ba3c5c9db1f7dc17971aead543aa6a23328039e521a8cc170cb6e8e91d8206',
+    const files = await readTar(path.join(release,'stella-server-sdk-0.2.2.tar.gz'),
+      '7bb7a21a1caad934e6a11629f27b82179ce66a6faa76a2f907b7b15227638944',
       name => ['server.cjs','stella/server/hover.kk'].includes(name))
     for (const [name,bytes] of files) {
       const file = path.join(server,name)

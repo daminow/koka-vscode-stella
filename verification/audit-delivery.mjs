@@ -38,7 +38,7 @@ for(const name of files) {
   if (!fs.existsSync(full) || !fs.statSync(full).isFile()) continue
   inspect('filename',name)
   if(textExt.has(path.extname(name)) || name==='.gitignore') inspect(name,decode.decode(fs.readFileSync(full)))
-  else if(name.endsWith('.vsix')) {
+  else if(name.endsWith('.vsix') || name.endsWith('.zip')) {
     const seen=new Set()
     const content=unzipSync(fs.readFileSync(full),{filter(entry) {
       if(seen.has(entry.name)) throw Error('Duplicate entry: '+name)

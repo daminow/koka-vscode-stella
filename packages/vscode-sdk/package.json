@@ -1,6 +1,6 @@
 {
   "name": "@koka-vscode/sdk",
-  "version": "0.2.0",
+  "version": "0.10.1",
   "description": "Koka modules and a host adapter for desktop VS Code extensions",
   "main": "host.cjs",
   "exports": "./host.cjs",
@@ -8,9 +8,19 @@
     "host.cjs",
     "language-session.cjs",
     "vscode/**/*.kk",
-    "README.md"
+    "README.md",
+    "command.mjs",
+    "command-host.cjs",
+    "arguments.cjs",
+    "selection.cjs",
+    "save.cjs",
+    "diagnostics.cjs",
+    "assist.cjs",
+    "symbols.cjs",
+    "Koka.txt",
+    "fflate.txt"
   ],
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   }
 }

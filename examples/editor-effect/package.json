@@ -2,7 +2,11 @@
   "name": "editor-effect-example",
   "displayName": "Koka: имя текущего файла",
   "publisher": "stella-koka",
-  "version": "0.1.0",
+  "version": "0.1.3",
+  "scripts": {
+    "test": "node preview.mjs --check",
+    "preview": "node preview.mjs"
+  },
   "engines": {
     "vscode": "^1.110.1"
   },

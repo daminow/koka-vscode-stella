@@ -8,7 +8,7 @@ import assert from 'node:assert/strict'
 import {extractSdk} from '../../../tools/archives.mjs'
 const root = path.dirname(path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url)))))
 const dir = fs.mkdtempSync(path.join(os.tmpdir(),'koka-sdk-surface-'))
-const allowed = new Set(['bridge','document','session','workbench','editor','guide'].map(s=>'vscode/'+s))
+const allowed = new Set(['bridge','document','session','workbench','editor','guide','diagnostics','assist','symbols','extension'].map(s=>'vscode/'+s))
 function readImports(source) {
   const found = [...source.matchAll(/^\s*(?:pub\s+)?import\s+(?:[\w/-]+\s*=\s*)?([\w/-]+)/gm)].map(m=>m[1]).filter(v=>v.startsWith('vscode/'))
   for (const name of found) if (!allowed.has(name)) throw Error('Private SDK import: '+name)
@@ -24,8 +24,8 @@ try {
     const entries = [...new Set(modules.filter(m=>m.includes('@koka-vscode/sdk')||m.includes('vscode-sdk/')||m.includes('/sdk/')))]
     assert.deepEqual(entries,[entry])
   }
-  const sdk = await extractSdk(path.join(root,'outputs/release/koka-vscode-sdk-0.2.0.tgz'),dir,
-    JSON.parse(fs.readFileSync(path.join(root,'tools/sdk-pins.json')))['0.2.0'],'0.2.0')
+  const sdk = await extractSdk(path.join(root,'outputs/release/koka-vscode-sdk-0.10.1.tgz'),dir,
+    JSON.parse(fs.readFileSync(path.join(root,'tools/sdk-pins.json')))['0.10.1'],'0.10.1')
   for (const [name,expected] of [['public-api',null],['wrong-type',/type error:[\s\S]*\bint\b[\s\S]*\bstring\b|type error:[\s\S]*\bstring\b[\s\S]*\bint\b/],
     ['wrong-effect',/type error:[\s\S]*(effect|ioc)/],['session-api',null]]) {
     const file = path.join(dir,name+'.kk')

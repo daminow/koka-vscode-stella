@@ -1,0 +1,32 @@
+{
+  "version": "1.150.0",
+  "node": "24.22.3",
+  "platform": "darwin",
+  "architecture": "arm64",
+  "trusted": true,
+  "checks": [
+    "installed-extension",
+    "textmate-keyword",
+    "stella-snippet",
+    "one-server-process",
+    "definition",
+    "first-lesson-hover",
+    "symbol-references",
+    "symbol-references-unsaved",
+    "type-error-range",
+    "hover-Nat-Bool",
+    "stale-selection-refused",
+    "unsaved-restart",
+    "utf16-tree-selection",
+    "offline-learning-guide",
+    "diagnostic-help-link"
+  ],
+  "serverSha256": "1b8393a5e794cf476f134b279df2dfa62f0c3c1cf500c63ac491cbbb431a22dd",
+  "sdkSha256": "ae2c0a3401a79d42026b099efb5827cf92bb73d5f499aa59d0aa9ac0a5e2743a",
+  "firstHoverMs": 478,
+  "diagnosticsClearMs": 66,
+  "diskDigest": "afda90eae1664294978f92dbefc9f4267061d690c8ecc2857b0b26a301a54724",
+  "bufferDigest": "932e11b483e62edd149432aaad6e827d53138b1830f2aa972e1dec2859a72f95",
+  "profileShutdown": "exited",
+  "vsixSha256": "785ae4f0832379acc6889151e5bdcf9768dab317df6a7c499c0a1eab9909d41f"
+}

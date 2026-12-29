@@ -102,6 +102,8 @@ exports.run = async () => {
       assert.ok(changed);
       await sleep(750);
       report.referenceTypeDiagnostics = vscode.languages.getDiagnostics(uri).map(d => d.message);
+      assert.equal(report.referenceTypeHover, '');
+      assert.deepEqual(report.referenceTypeDiagnostics, []);
       passed('reference-server-compatibility');
       await vscode.commands.executeCommand('workbench.action.files.revert');
       return;

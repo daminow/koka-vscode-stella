@@ -1,0 +1,78 @@
+{
+  "sdkSha256": "ae2c0a3401a79d42026b099efb5827cf92bb73d5f499aa59d0aa9ac0a5e2743a",
+  "checks": [
+    {
+      "variant": "debug",
+      "node": true,
+      "devProfileShutdown": "exited",
+      "host": {
+        "vscode": "1.150.0",
+        "node": "24.22.3",
+        "positive": "Koka document sample.stella: fn main(n: Nat) -> Nat { return n }",
+        "thenableReceiverAndErrors": "passed",
+        "cancellation": "passed",
+        "staleAfterEdit": "passed",
+        "staleAfterEditorSwitch": "passed",
+        "staleAfterReopen": "passed",
+        "oneShotAndResources": "passed",
+        "workbench": "passed",
+        "negative": "NO_ACTIVE_DOCUMENT",
+        "status": "passed"
+      }
+    },
+    {
+      "variant": "release",
+      "node": true,
+      "devProfileShutdown": "exited",
+      "host": {
+        "vscode": "1.150.0",
+        "node": "24.22.3",
+        "positive": "Koka document sample.stella: fn main(n: Nat) -> Nat { return n }",
+        "thenableReceiverAndErrors": "passed",
+        "cancellation": "passed",
+        "staleAfterEdit": "passed",
+        "staleAfterEditorSwitch": "passed",
+        "staleAfterReopen": "passed",
+        "oneShotAndResources": "passed",
+        "workbench": "passed",
+        "negative": "NO_ACTIVE_DOCUMENT",
+        "status": "passed"
+      },
+      "installedProfileShutdown": "exited",
+      "installed": {
+        "vscode": "1.150.0",
+        "node": "24.22.3",
+        "value": "Koka document sample.stella: fn main(n: Nat) -> Nat { return n }",
+        "status": "passed"
+      },
+      "vsixSha256": "4ff5fb7587e0e9eefa30d9c8a2b0f48b9b0d113e29e801234a31d151c34a019e"
+    },
+    {
+      "variant": "revised",
+      "node": true,
+      "devProfileShutdown": "exited",
+      "host": {
+        "vscode": "1.150.0",
+        "node": "24.22.3",
+        "positive": "Koka revised document sample.stella: fn main(n: Nat) -> Nat { return n }",
+        "thenableReceiverAndErrors": "passed",
+        "cancellation": "passed",
+        "staleAfterEdit": "passed",
+        "staleAfterEditorSwitch": "passed",
+        "staleAfterReopen": "passed",
+        "oneShotAndResources": "passed",
+        "workbench": "passed",
+        "negative": "NO_ACTIVE_DOCUMENT",
+        "status": "passed"
+      },
+      "installedProfileShutdown": "exited",
+      "installed": {
+        "vscode": "1.150.0",
+        "node": "24.22.3",
+        "value": "Koka revised document sample.stella: fn main(n: Nat) -> Nat { return n }",
+        "status": "passed"
+      },
+      "vsixSha256": "22ed07b847aa9b507f465df12667e1a6cff5a1bb3ae6e65515687d7ec36698d1"
+    }
+  ]
+}

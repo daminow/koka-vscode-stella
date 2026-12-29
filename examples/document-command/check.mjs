@@ -16,7 +16,7 @@ const identity='fn main(n: Nat) -> Nat { return n }'
 const pins=JSON.parse(fs.readFileSync(path.join(root,'tools/sdk-pins.json')))
 const receipts=[]
 try {
-  const sdk = await extractSdk(path.join(root,'outputs/release/koka-vscode-sdk-0.2.0.tgz'),work,pins['0.2.0'],'0.2.0')
+  const sdk = await extractSdk(path.join(root,'outputs/release/koka-vscode-sdk-0.10.1.tgz'),work,pins['0.10.1'],'0.10.1')
   for (const [variant,optimization,prefix] of [['debug','0','Koka document '],['release','2','Koka document '],['revised','2','Koka revised document ']]) {
     const dir=path.join(work,variant)
     fs.mkdirSync(path.join(dir,'sdk'),{recursive:true})
@@ -77,7 +77,7 @@ try {
     }
     receipts.push(record)
   }
-  const result={sdkSha256:pins['0.2.0'],checks:receipts}
+  const result={sdkSha256:pins['0.10.1'],checks:receipts}
   if (reportFile) fs.writeFileSync(reportFile,JSON.stringify(result,null,2)+'\n')
   console.log('Passed document-command variants: '+receipts.map(v=>v.variant).join(', '))
 } finally {fs.rmSync(work,{recursive:true,force:true})}

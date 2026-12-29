@@ -1,24 +1,32 @@
 # Установка и сборка Koka / Stella
 
-## Что скачать
+## Локальная сборка 0.4.4
 
-В [релизе](https://github.com/daminow/koka-vscode-stella/releases/tag/v0.4.2-rc.1) выбери переносимый архив Koka / Stella. В его корне лежат инструкции и примеры, а в папке `outputs/release` находятся готовые файлы.
+Готовые файлы лежат в `outputs/release`. Начни с [Koka Starter](outputs/release/Koka-Starter.zip), если хочешь написать свою команду. Номера файлов в таблице относятся к локальной сборке. Предыдущий выпуск 0.4.2 RC1 на GitHub содержит другие версии.
 
 | Задача | Файл |
 | --- | --- |
-| Собрать своё расширение VS Code на Koka | `koka-vscode-sdk-0.2.0.tgz` |
-| Запустить первую команду и увидеть имя открытого файла | `editor-effect-example-0.1.0.vsix` |
-| Написать обработчики языкового сервера | `stella-server-sdk-0.2.0.tar.gz` |
-| Поставить Stella в VS Code | `stella-koka-0.4.2.vsix` |
-| Поставить подсказки для Koka | `koka-learning-0.2.1.vsix` |
-| Попробовать пример второго языка | `koka-terms-0.2.0.vsix` |
+| Пользоваться всеми функциями для .todo.txt в одном расширении | `Todo-Studio.zip`, `todo-studio-0.1.1.vsix` |
+| Найти и переименовать проекты в .todo.txt | `Todo-Projects.zip`, `todo-projects-0.1.0.vsix` |
+| Дополнять метки и показывать подсказки в .todo.txt | `Todo-Tags.zip`, `todo-tags-0.1.0.vsix` |
+| Подсвечивать ошибки и исправлять флажки в .todo.txt | `Todo-Doctor.zip`, `todo-doctor-0.1.0.vsix` |
+| Форматировать списки .todo.txt при сохранении | `Todo-Format.zip`, `todo-format-0.1.0.vsix` |
+| Редактировать выделения в Markdown | `Markdown-Tools.zip`, `markdown-tools-0.1.0.vsix` |
+| Проверить первую строку сообщения Git | `commit-subject-0.1.0.vsix` |
+| Четыре команды Git Helper с аргументами | `Git-Helper.zip`, `git-helper-0.1.0.vsix` |
+| Собрать своё расширение VS Code на Koka | `koka-vscode-sdk-0.10.1.tgz` |
+| Запустить первую команду и увидеть имя открытого файла | `editor-effect-example-0.1.3.vsix` |
+| Написать обработчики языкового сервера | `stella-server-sdk-0.2.2.tar.gz` |
+| Поставить Stella в VS Code | `stella-koka-0.4.4.vsix` |
+| Поставить подсказки для Koka | `koka-learning-0.2.2.vsix` |
+| Попробовать пример второго языка | `koka-terms-0.2.2.vsix` |
 | Решить задачи Stella в браузере | `stella-playground.html` |
 
 ## Начать за пять минут
 
 1. Скачай `stella-playground.html` из релиза и открой его в браузере. Внутри шесть задач, подсказки, проверка типов и кнопка сохранения файла.
-2. Для работы в VS Code установи `stella-koka-0.4.2.vsix` через **Extensions → … → Install from VSIX** и открой распакованную учебную папку. [Уроки Stella](docs/ru/stella/README.md)
-3. Для задач на эффекты установи отдельно официальный Koka Language, компилятор Koka 3.2.9 и `koka-learning-0.2.1.vsix`. [Упражнения Koka](apps/koka-learning/README.md)
+2. Для работы в VS Code установи `stella-koka-0.4.4.vsix` через **Extensions → … → Install from VSIX** и открой распакованную учебную папку. [Уроки Stella](docs/ru/stella/README.md)
+3. Для задач на эффекты установи отдельно официальный Koka Language, компилятор Koka 3.2.9 и `koka-learning-0.2.2.vsix`. [Упражнения Koka](apps/koka-learning/README.md)
 
 Преподаватель может раздать учебный ZIP целиком. Подсветка Stella работает в VS Code Desktop в ограниченном режиме. Семантические возможности требуют доверенной локальной папки. Протоколы и проверенные версии редакторов перечислены в [статусе поставки](STATUS.md).
 
@@ -31,7 +39,7 @@
 С Node.js 22 или выше запусти упакованный проверяющий скрипт из корня проекта.
 
 ```sh
-node outputs/release/stella-check-0.4.2.cjs docs/ru/stella/lessons/01-first.stella
+node outputs/release/stella-check-0.4.4.cjs docs/ru/stella/lessons/01-first.stella
 ```
 
 Передай `--json` до путей для структурированного вывода. Каждый файл — отдельная программа. Коды завершения: `0` — проверка прошла, `1` — ошибка в программе, `2` — ошибка запуска или чтения.
@@ -45,4 +53,4 @@ node outputs/release/stella-check-0.4.2.cjs docs/ru/stella/lessons/01-first.stel
 
 ## Совместимость с версией 0.1.3
 
-В пользовательских настройках VS Code задай `stellaKoka.definitionEngine` значение `reference-0.1.3` и перезапусти сервер Stella. F12 использует оригинальный сервер в VSIX. Типы под курсором, диагностику и дерево по-прежнему даёт встроенный анализатор. [Протокол приёмки](outputs/release/acceptance.json)
+В пользовательских настройках VS Code задай `stellaKoka.definitionEngine` значение `reference-0.1.3` и перезапусти сервер Stella. F12 использует оригинальный сервер в VSIX. Типы под курсором, диагностику и дерево по-прежнему даёт встроенный анализатор. [Архивный протокол Stella 0.4.1](outputs/release/acceptance.json)

@@ -128,9 +128,11 @@ async function activate(context) {
       requireWorkspace();
       if (!selected) {
         const folders = localFolders();
-        selected = folders.length === 1 ? folders[0] : await vscode.window.showWorkspaceFolderPick({
+        const picked = folders.length === 1 ? folders[0] : await vscode.window.showWorkspaceFolderPick({
           placeHolder: 'Select the local Stella workspace folder',
         });
+        requireWorkspace();
+        selected = localFolders().find(folder => folder.uri.toString() === picked?.uri.toString());
       }
       if (!selected || selected.uri.scheme !== 'file') {
         selected = undefined;

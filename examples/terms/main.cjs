@@ -16,7 +16,7 @@ async function start() {
       if (lines.length > limits) return null;
       const target = model.definition(lines.join('\n'), line, column);
       if (!Number.isInteger(target) || target < 0 || target >= lines.length) return null;
-      const declaration = /^\s*let ([A-Za-z_][A-Za-z_0-9]*)\s*$/.exec(lines[target]);
+      const declaration = /^\s*let ([A-Za-z_0-9]+)\s*$/.exec(lines[target]);
       if (!declaration) return null;
       const character = lines[target].indexOf('let ') + 4;
       return {start: {line: target, character},
@@ -30,7 +30,7 @@ async function start() {
       }];
       const normalized = lines.join('\n');
       const issues = lines.flatMap((source, line) => {
-        const use = /^\s*use ([A-Za-z_][A-Za-z_0-9]*)\s*$/.exec(source);
+        const use = /^\s*use ([A-Za-z_0-9]+)\s*$/.exec(source);
         if (!use) return [];
         const message = model.check_line(normalized, line);
         if (!message) return [];

@@ -25,6 +25,7 @@ function serve({ hover, definition, diagnostics }, { input = process.stdin, outp
     function finish(code) {
       if (finished) return;
       finished = true;
+      closing = code;
       input.pause();
       input.removeListener('data', onData);
       input.removeListener('end', onEnd);
@@ -57,7 +58,11 @@ function serve({ hover, definition, diagnostics }, { input = process.stdin, outp
       try {
         output.write(frame, (err) => {
           outputBytes -= frame.length;
-          if (err) finish(1);
+          if (err) {
+            // Writable reports the error to the callback before emitting 'error'.
+            closing = 1;
+            setImmediate(() => finish(1));
+          }
           else if (closing !== null && outputBytes === 0) finish(closing);
         });
       } catch (_) {

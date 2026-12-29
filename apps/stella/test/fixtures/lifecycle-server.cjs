@@ -42,7 +42,7 @@ function updateDocument(document) {
     range: {start: {line: 0, character: 0}, end: {line: 0, character: 8}}, severity: 1, message,
   });
   const publication = (diagnostics, version = document.version) => ({
-    method: 'textDocument/publishDiagnostics', params: {uri: document.uri, version, diagnostics},
+    method: 'kokaStella/diagnostics', params: {uri: document.uri, opening: document.opening, version, diagnostics},
   });
   if (document.text.includes('diagnostic-old')) {
     pendingDiagnostic = publication([diagnostic('obsolete diagnostic')]);
@@ -54,6 +54,7 @@ function updateDocument(document) {
     send(current);
     if (old) {
       setTimeout(() => send(old), 160);
+      setTimeout(() => send({...old, params: {...old.params, version: document.version, opening: 'previous-open'}}), 230);
       setTimeout(() => send(current), 320);
     }
   } else {
@@ -150,10 +151,10 @@ process.on('message', ({id, method, params, ...response}) => {
       process.exit(0);
       break;
     case 'textDocument/didOpen':
-      updateDocument(params.textDocument);
+      updateDocument({...params.textDocument, opening: params.opening});
       break;
     case 'textDocument/didChange':
-      updateDocument({...params.textDocument, text: params.contentChanges.at(-1).text});
+      updateDocument({...documents.get(params.textDocument.uri), ...params.textDocument, text: params.contentChanges.at(-1).text});
       break;
     case 'textDocument/didClose':
       documents.delete(params.textDocument.uri);

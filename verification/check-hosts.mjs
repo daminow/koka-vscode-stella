@@ -10,9 +10,9 @@ if(!dirArg || !['darwin','win32'].includes(platform)) throw Error('Usage: node v
 const dir=path.resolve(dirArg)
 const read=name=>fs.readFileSync(path.join(release,name))
 const versions=['1.110.1','1.150.0']
-const build=read('stella-koka-0.4.2.vsix'), packed=unzipSync(build)
-const sdk=sha(read('koka-vscode-sdk-0.2.0.tgz'))
-const binaries={editor:'editor-effect-example-0.1.0.vsix',terms:'koka-terms-0.2.0.vsix',learning:'koka-learning-0.2.1.vsix'}
+const build=read('stella-koka-0.4.4.vsix'), packed=unzipSync(build)
+const sdk=sha(read('koka-vscode-sdk-0.10.1.tgz'))
+const binaries={editor:'editor-effect-example-0.1.3.vsix',terms:'koka-terms-0.2.2.vsix',learning:'koka-learning-0.2.2.vsix'}
 for(const version of versions) {
   const cases=['stella','restricted','reference-definitions','editor','terms']
   cases.push('learning')

@@ -86,6 +86,7 @@ function activateOwned(context, install) {
         return value;
       }).catch(rollback);
     }
+    if (owner.signal.aborted) throw new HostError('RESOURCE_CLOSED', 'Activation was disposed before startup finished.');
     return result;
   } catch (error) {
     return rollback(error);
@@ -274,6 +275,35 @@ function createDocumentScope(window, owner) {
   };
 }
 
+// VS Code registers the channel asynchronously. It exposes no ready event.
+// Close the public handle synchronously, but give a newly opened native channel
+// a short registration window before teardown to avoid a DisposableStore race.
+function lazyOutput(window, name) {
+  let channel;
+  let created;
+  return {
+    appendLine(line, reveal = false) {
+      if (!channel) {
+        channel = window.createOutputChannel(name);
+        created = performance.now();
+      }
+      channel.appendLine(line);
+      if (reveal) channel.show(true);
+    },
+    dispose() {
+      if (!channel) return;
+      const native = channel;
+      channel = undefined;
+      const wait = 250 - (performance.now() - created);
+      if (wait <= 0) return native.dispose();
+      setTimeout(() => {
+        try { native.dispose(); }
+        catch (error) { console.error('Output channel cleanup failed', error); }
+      }, wait);
+    },
+  };
+}
+
 // Create document and output resources only when a command uses them.
 function createEditorHost(vscode, context, owner, channelName) {
   let documents;
@@ -295,11 +325,10 @@ function createEditorHost(vscode, context, owner, channelName) {
     writeLine(text) {
       assertOpen();
       if (!channel) {
-        channel = vscode.window.createOutputChannel(channelName);
+        channel = lazyOutput(vscode.window, channelName);
         owner.use(channel);
       }
-      channel.appendLine(text);
-      channel.show(true);
+      channel.appendLine(text, true);
     },
     guideOperation() {
       assertOpen();
@@ -362,7 +391,21 @@ function createWorkbench(vscode, owner, documents) {
 
   function command(id, decode, handler) {
     assertOpen();
-    return owner.use(vscode.commands.registerCommand(id, (...raw) => handler(decode(raw))));
+    let open = true;
+    function assertRegistered() {
+      assertOpen();
+      if (!open) throw new HostError('RESOURCE_CLOSED', 'The command registration is closed.');
+    }
+    const registration = vscode.commands.registerCommand(id, (...raw) => {
+      assertRegistered();
+      const args = decode(raw);
+      assertRegistered();
+      return handler(args);
+    });
+    return owner.use(() => {
+      open = false;
+      registration.dispose();
+    });
   }
 
   function stringCommand(id, handler) {
@@ -391,7 +434,7 @@ function createWorkbench(vscode, owner, documents) {
 
   function output(name) {
     assertOpen();
-    const channel = vscode.window.createOutputChannel(name);
+    const channel = lazyOutput(vscode.window, name);
     return manage(channel, {appendLine: (line) => channel.appendLine(line)});
   }
 

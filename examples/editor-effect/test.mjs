@@ -1,10 +1,10 @@
 import test from 'node:test'
-import sdk from '../../packages/vscode-sdk/host.cjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 const root = new URL('./.runtime/', import.meta.url)
 const generation = fs.readFileSync(new URL('current.txt', root), 'utf8').trim()
-const {run: entry} = await import(new URL(generation + '/lesson.mjs', root))
+const {default: sdk} = await import(new URL(generation + '/host.cjs', root))
+const {run: entry} = await import(new URL(generation + '/entry.mjs', root))
 function run(host) { return sdk.runKoka((signal,resolve,reject)=>{entry(host,signal,resolve,reject)}) }
 for (const name of [undefined, 'lesson.kk', 'урок №2.kk']) {
   test('Document: ' + String(name), async () => {
@@ -19,7 +19,7 @@ test('Preserve host failures', async () => {
   await assert.rejects(() => run({activeDocument() {throw error}}), reason => reason === error)
 })
 test('Rejected asynchronous setup releases resources once', async () => {
-  const {activateOwned} = await import('../../packages/vscode-sdk/host.cjs')
+  const {activateOwned} = sdk
   const context = {subscriptions: []}
   let releases = 0
   const reason = Error('setup failed')
@@ -32,7 +32,7 @@ test('Rejected asynchronous setup releases resources once', async () => {
   assert.deepEqual(context.subscriptions, [])
 })
 test('Disposal during startup cannot publish a ready extension', async () => {
-  const {activateOwned} = await import('../../packages/vscode-sdk/host.cjs')
+  const {activateOwned} = sdk
   const context = {subscriptions: []}
   let finish
   const startup = activateOwned(context, () => new Promise(resolve=>{finish=resolve}))
@@ -40,4 +40,15 @@ test('Disposal during startup cannot publish a ready extension', async () => {
   finish('ready')
   await assert.rejects(startup, {code:'RESOURCE_CLOSED'})
   assert.deepEqual(context.subscriptions, [])
+})
+
+test('Each invocation reads the current document and writes once', async () => {
+  const lines = []
+  let current
+  const host = {activeDocument: () => current, writeLine: text => lines.push(text)}
+  for (const name of ['один.kk', 'two.kk', undefined]) {
+    current = name && {name}
+    await run(host)
+  }
+  assert.deepEqual(lines, ['один.kk', 'two.kk', 'Нет открытого файла'])
 })

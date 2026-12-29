@@ -48,3 +48,23 @@ pub fun run-vscode(host : editor-host, cancellation : signal, action : () -> vsc
           Failed(error) -> Failed(error)
     Succeeded(action())
   }, resolve, reject)
+
+// These helpers preserve empty strings. Only a missing editor uses the fallback.
+pub fun file-name-or(fallback : string) : vscode string
+  match active-document()
+    Nothing -> fallback
+    Just(doc) -> doc.name
+
+pub fun first-line-or(fallback : string) : vscode string
+  match active-document()
+    Nothing -> fallback
+    Just(doc) -> doc.first-line
+
+// A label command returns its result and writes that same value once.
+pub fun run-label(host : editor-host, cancellation : signal, action : () -> vscode string,
+                  resolve : (string) -> ioc (), reject : (host-error) -> ioc ()) : ioc ()
+  run-vscode(host, cancellation, fn() {
+    val label = action()
+    write-line(label)
+    label
+  }, resolve, reject)

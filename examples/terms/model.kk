@@ -22,7 +22,7 @@ fun find(lines : list<string>, index : int, stop : int, name : string, last : in
 pub fun definition(text : string, line : int, column : int) : int {
   val lines = text.split("\n")
   val name = match lines.drop(line) {
-    Cons(current, _) -> if word-at(current, column) == term(current, "use") then term(current, "use") else ""
+    Cons(current, _) -> if column >= current.count - current.trim-left.count + 4 && word-at(current, column) == term(current, "use") then term(current, "use") else ""
     _ -> ""
   }
   find(lines, 0, line, name, -1)

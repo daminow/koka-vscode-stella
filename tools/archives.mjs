@@ -44,7 +44,18 @@ export function referenceFiles(root) {
 export async function extractSdk(file, destination, expected, version) {
   const required = ['package.json','host.cjs','language-session.cjs',
     'vscode/bridge.kk','vscode/document.kk','vscode/session.kk','vscode/workbench.kk']
-  if (version === '0.2.0') required.push('vscode/editor.kk','vscode/guide.kk')
+  const match = /^0\.(\d+)\.\d+$/.exec(version)
+  if (!match) throw Error('Unsupported SDK version')
+  const minor = Number(match[1])
+  if (minor >= 2) required.push('vscode/editor.kk','vscode/guide.kk')
+  if (minor >= 3) required.push('command.mjs','command-host.cjs','Koka.txt','fflate.txt','README.md')
+  if (minor >= 4) required.push('arguments.cjs')
+  if (minor >= 5) required.push('selection.cjs')
+  if (minor >= 6) required.push('save.cjs')
+  if (minor >= 7) required.push('diagnostics.cjs','vscode/diagnostics.kk')
+  if (minor >= 8) required.push('assist.cjs','vscode/assist.kk')
+  if (minor >= 9) required.push('symbols.cjs','vscode/symbols.kk')
+  if (minor >= 10) required.push('vscode/extension.kk')
   const files = await readTar(file, expected, name => required.some(p => name === 'package/' + p))
   for (const name of required) if (!files.has('package/' + name)) throw Error('Missing SDK file ' + name)
   const metadata = JSON.parse(files.get('package/package.json'))

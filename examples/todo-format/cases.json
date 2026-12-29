@@ -1,0 +1,20 @@
+[
+  {"document":"","expect":""},
+  {"document":"\n\n","expect":"\n\n"},
+  {"document":" \t \n  ","expect":" \t \n  "},
+  {"document":"[]Call Lee","expect":"[ ] Call Lee"},
+  {"document":"[X]   Ship","expect":"[x] Ship"},
+  {"document":"[x]\t\tTest","expect":"[x] Test"},
+  {"document":"[ ]  Read","expect":"[ ] Read"},
+  {"document":"[ ] Read\n[x] Done\n","expect":"[ ] Read\n[x] Done\n"},
+  {"document":"[]\n[X]\t \n[ ]   \n[x]","expect":"[ ]\n[x]\n[ ]\n[x]"},
+  {"document":"\t  []   Plan\n\t\t[X]Fix","expect":"\t  [ ] Plan\n\t\t[x] Fix"},
+  {"document":"[]  Чай 🍵\n[X]東京\n","expect":"[ ] Чай 🍵\n[x] 東京\n"},
+  {"document":"[x]  a  b\tc  ","expect":"[x] a  b\tc  "},
+  {"document":"Plan\n\n[]  Start\n  [X]Draft\n\nNotes  \n","expect":"Plan\n\n[ ] Start\n  [x] Draft\n\nNotes  \n"},
+  {"document":"[]One\r\n\r\n[X] Two\r\n","expect":"[ ] One\r\n\r\n[x] Two\r\n"},
+  {"document":"Notes\r\n\t[]  End","expect":"Notes\r\n\t[ ] End"},
+  {"document":"Text [X] item\n- [X] item\n# [] Title","expect":"Text [X] item\n- [X] item\n# [] Title"},
+  {"document":"[?]   Review\n[  ]Wait\n[x\n[XX] no\n[ ]?","expect":"[?]   Review\n[  ]Wait\n[x\n[XX] no\n[ ] ?"},
+  {"document":"[] [X] keep  [] inside","expect":"[ ] [X] keep  [] inside"}
+]
