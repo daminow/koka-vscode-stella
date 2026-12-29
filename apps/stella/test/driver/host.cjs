@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {createHash} = require('node:crypto');
-const {execFileSync} = require('node:child_process');
+const execFile = require('node:util').promisify(require('node:child_process').execFile);
 const hash = text => createHash('sha256').update(text).digest('hex');
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function until(name, check) {
@@ -57,13 +57,17 @@ exports.run = async () => {
     passed('stella-snippet');
     const relativeServer = path.join(path.basename(path.dirname(installation)), 'ext',
       path.basename(extension.extensionPath), 'dist', 'server.cjs');
-    const serverCount = () => {
+    const serverCount = async () => {
+      // Process enumeration can take seconds on a hosted Windows desktop.
+      // Keep the extension host responsive to save and shutdown events.
       const windows = process.platform === 'win32';
-      const commands = windows
-        ? JSON.parse(execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
-          'Get-CimInstance Win32_Process | Where-Object Name -eq Code.exe | ForEach-Object CommandLine | ConvertTo-Json -Compress'],
-        {encoding: 'utf8', windowsHide: true}).trim() || '[]')
-        : execFileSync('/bin/ps', ['-axo', 'command='], {encoding: 'utf8'}).split('\n');
+      const options = {encoding:'utf8', windowsHide:true, timeout:90000, maxBuffer:4 * 1024 * 1024};
+      const {stdout} = windows
+        ? await execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
+          `$ErrorActionPreference = "Stop"; Get-CimInstance Win32_Process -Filter "Name = 'Code.exe'" | ForEach-Object CommandLine | ConvertTo-Json -Compress`], options)
+        : await execFile('/bin/ps', ['-axo', 'command='], options);
+      const commands = windows ? JSON.parse(stdout.trim() || '[]') : stdout.split('\n');
+      assert.ok(stdout.trim(), 'Expected a process list including the running editor');
       const normalize = value => windows ? value.replaceAll('\\', '/').toLowerCase() : value;
       return [commands].flat().filter(line => typeof line === 'string' && normalize(line).includes('/' + normalize(relativeServer))).length;
     };
@@ -71,11 +75,11 @@ exports.run = async () => {
     if (fs.existsSync(path.join(root.fsPath, 'restricted'))) {
       assert.equal(vscode.workspace.isTrusted, false);
       await assert.rejects(api.restart(), /trust/i);
-      assert.equal(serverCount(), 0); passed('restricted-start-refused'); passed('zero-server-processes'); return;
+      assert.equal(await serverCount(), 0); passed('restricted-start-refused'); passed('zero-server-processes'); return;
     }
     assert.ok(vscode.workspace.isTrusted);
     await api.ready();
-    assert.equal(serverCount(), 1); passed('one-server-process');
+    assert.equal(await serverCount(), 1); passed('one-server-process');
     const a = doc.getText();
     const definition = await until('identity definition', async () => {
       const results = await vscode.commands.executeCommand('vscode.executeDefinitionProvider', uri, new vscode.Position(2, 35));
@@ -87,7 +91,7 @@ exports.run = async () => {
     if (referenceDefinitions) {
       assert.equal(vscode.workspace.getConfiguration('stellaKoka').get('definitionEngine'), 'reference-0.1.3');
       report.referenceServerSha256 = hash(fs.readFileSync(path.join(extension.extensionPath, 'dist/reference-0.1.3.cjs')));
-      assert.equal(serverCount(), 1);
+      assert.equal(await serverCount(), 1);
       passed('reference-definitions-with-packaged-types');
     }
     const hover = async (line, char) => {

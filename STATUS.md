@@ -1,6 +1,6 @@
 # Hosted editor verification · Stella 0.4.4
 
-The CI matrix runs VS Code 1.110.1 and 1.150.0 on macOS ARM64 and Windows x64. Each runner installs the packaged extensions into temporary profiles, checks Todo Studio separately from the seven earlier SDK examples and verifies report hashes. The target editor also tests recovery with a controlled server and builds the document consumer from the same SDK as Stella. Results are pending until the matching CI jobs pass.
+The CI matrix runs VS Code 1.110.1 and 1.150.0 on macOS ARM64 and Windows x64. Each runner installs the packaged extensions into temporary profiles, checks Todo Studio separately from the seven earlier SDK examples and verifies report hashes. The target editor also tests recovery with a controlled server and builds the document consumer from the same SDK as Stella. The [first full run](https://github.com/daminow/koka-vscode-stella/actions/runs/52523783424) passed all five jobs. The Windows 1.150.0 log included extension host stalls during the Stella profiles. The process count probe now uses asynchronous enumeration. Verify the newest run before release.
 
 # Stella 0.4.4 и SDK 0.10.1 · локальная проверка
 
