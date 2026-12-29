@@ -161,14 +161,24 @@ function createSessionManager(serverPath, onState, recoveryDelay, errorsUri) {
     client.onRequest('workspace/applyEdit', () => ({
       applied: false, failureReason: 'Stella does not apply server-initiated workspace edits.',
     }));
+    // LanguageClient 9 implements dispose via stop, which rejects after a
+    // failed initialize. The session still terminates and awaits the child.
+    let failedBeforeRunning = false;
     function runningChild() {
       return child && child.exitCode === null && child.signalCode === null;
     }
     return {
       value: {client, scope, serverIdentity: undefined},
-      start: () => client.start(),
-      stop: (timeout) => client.stop(timeout),
-      dispose: (timeout) => client.dispose(timeout),
+      async start() {
+        try {
+          await client.start();
+        } catch (error) {
+          failedBeforeRunning = !client.needsStop();
+          throw error;
+        }
+      },
+      stop(timeout) { if (!failedBeforeRunning) return client.stop(timeout); },
+      dispose(timeout) { if (!failedBeforeRunning) return client.dispose(timeout); },
       terminate() { if (runningChild()) child.kill('SIGKILL'); },
       async waitForExit() { if (runningChild()) await exited; },
     };

@@ -5,7 +5,7 @@ const {readFileSync} = require('node:fs');
 const {runInNewContext} = require('node:vm');
 const {EventEmitter} = require('node:events');
 
-test('stale diagnostics cannot cross edits, reopenings or shutdown', async () => {
+function sessionFixture() {
   const visible = [];
   const collection = {delete() {}, dispose() {}, set(_, diagnostics) {visible.push(diagnostics[0].message);}};
   const vscode = {
@@ -37,7 +37,38 @@ test('stale diagnostics cannot cross edits, reopenings or shutdown', async () =>
   runInNewContext(readFileSync(require.resolve('../src/session.cjs'), 'utf8'),
     {module: mod, require: name => modules[name], process: {platform:'darwin'}});
   const owner = new AbortController();
-  const {client} = mod.exports.createSessionManager().bind({uri:{}},owner,()=>{}).value;
+  const connection = mod.exports.createSessionManager().bind({uri:{}},owner,()=>{});
+  return {connection, client: connection.value.client, owner, visible};
+}
+
+test('failed initialization does not request shutdown of a non-running client', async () => {
+  const {connection, client, owner} = sessionFixture();
+  const calls = [];
+  client.start = async () => { throw Error('interrupted'); };
+  client.needsStop = () => false;
+  client.stop = client.dispose = () => { calls.push('shutdown'); throw Error('not running'); };
+  await assert.rejects(connection.start(), /interrupted/);
+  owner.abort();
+  await connection.stop(100);
+  await connection.dispose(100);
+  assert.deepEqual(calls, []);
+});
+
+test('successful startup keeps disposal failures observable after stop', async () => {
+  const {connection, client} = sessionFixture();
+  const calls = [];
+  client.start = async () => {};
+  client.stop = async ms => calls.push(ms);
+  client.needsStop = () => false;
+  client.dispose = async () => { throw Error('dispose failed'); };
+  await connection.start();
+  await connection.stop(100);
+  await assert.rejects(connection.dispose(200), /dispose failed/);
+  assert.deepEqual(calls, [100]);
+});
+
+test('stale diagnostics cannot cross edits, reopenings or shutdown', async () => {
+  const {client, owner, visible} = sessionFixture();
   const {writer} = await client.connect();
   const uri = 'file:///lesson.stella';
   const document = () => ({languageId:'stella',uri,version:1});
