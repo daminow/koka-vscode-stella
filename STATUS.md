@@ -1,3 +1,7 @@
+# Hosted editor verification · Stella 0.4.4
+
+The CI matrix runs VS Code 1.110.1 and 1.150.0 on macOS ARM64 and Windows x64. Each runner installs the packaged extensions into temporary profiles, checks Todo Studio separately from the seven earlier SDK examples and verifies report hashes. The target editor also tests recovery with a controlled server and builds the document consumer from the same SDK as Stella. Results are pending until the matching CI jobs pass.
+
 # Stella 0.4.4 и SDK 0.10.1 · локальная проверка
 
 [Отчёт и SHA-256](verification/0.4.4/audit.md) охватывают восемь воспроизведённых и исправленных ошибок, серверный SDK 0.2.2, Terms 0.2.2, Todo Studio 0.1.1 и пример редактора 0.1.3. Проверены завершение сессий, обрыв потока, отмена запуска, выбор папки и переходы по именам. Прошли `npm test`, проверка семи прежних расширений на SDK 0.10.1, примеры Koka, проверки архивов и повторная сборка Todo Studio. Полный набор терминальных проверок запускается через `npm run test:headless`.

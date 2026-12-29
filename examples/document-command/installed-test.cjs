@@ -13,7 +13,7 @@ exports.run = async () => {
     const profile = await fs.readFile(path.join(__dirname, 'extension-root.txt'), 'utf8');
     const installRoot = await fs.realpath(profile);
     const installedPath = await fs.realpath(extension.extensionPath);
-    assert.equal(path.dirname(installedPath), installRoot);
+    assert.equal(path.relative(installRoot, path.dirname(installedPath)), '');
     const document = await vscode.workspace.openTextDocument(vscode.Uri.file(path.join(__dirname, 'sample.stella')));
     await vscode.window.showTextDocument(document);
     report.value = await vscode.commands.executeCommand('local-pilot.documentReport');

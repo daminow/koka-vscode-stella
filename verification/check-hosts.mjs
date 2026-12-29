@@ -5,16 +5,17 @@ import assert from 'node:assert/strict'
 import {unzipSync} from 'fflate'
 import {sha} from '../tools/archives.mjs'
 const root=path.dirname(path.dirname(fileURLToPath(import.meta.url))), release=path.join(root,'outputs/release')
-const [dirArg,platform] = process.argv.slice(2)
+const [dirArg,platform,selected] = process.argv.slice(2)
 if(!dirArg || !['darwin','win32'].includes(platform)) throw Error('Usage: node verification/check-hosts.mjs REPORT_DIRECTORY darwin|win32')
 const dir=path.resolve(dirArg)
 const read=name=>fs.readFileSync(path.join(release,name))
 const versions=['1.110.1','1.150.0']
 const build=read('stella-koka-0.4.4.vsix'), packed=unzipSync(build)
 const sdk=sha(read('koka-vscode-sdk-0.10.1.tgz'))
-const binaries={editor:'editor-effect-example-0.1.3.vsix',terms:'koka-terms-0.2.2.vsix',learning:'koka-learning-0.2.2.vsix'}
-for(const version of versions) {
-  const cases=['stella','restricted','reference-definitions','editor','terms']
+const binaries={examples:'commit-subject-0.1.0.vsix',todo:'todo-studio-0.1.1.vsix',editor:'editor-effect-example-0.1.3.vsix',terms:'koka-terms-0.2.2.vsix',learning:'koka-learning-0.2.2.vsix'}
+if(selected) assert.ok(versions.includes(selected))
+for(const version of selected?[selected]:versions) {
+  const cases=['examples','todo','stella','restricted','reference-definitions','editor','terms']
   cases.push('learning')
   if (version===versions[1]) cases.push('old-server')
   for(const kind of cases) {
@@ -24,7 +25,16 @@ for(const version of versions) {
     assert.equal(result.platform,platform,file)
     assert.equal(result.vsixSha256,sha(binaries[kind]?read(binaries[kind]):build),file)
     let checks
-    if(kind==='editor') checks=['active-document','no-editor']
+    if(kind==='examples') {
+      checks=['commit-subject','git-helper','markdown-tools','todo-format','todo-doctor','todo-tags','todo-projects']
+      for(const name of checks){
+        const vsix=name+'-0.1.0.vsix'
+        assert.equal(result.packageHashes[vsix],sha(read(vsix)),vsix)
+      }
+    }
+    else if(kind==='todo') checks=['activation','diagnostics','quick-fix','stale-fix','format-on-save','commands',
+      'multi-selection','completion','hover','definition','references','workspace-rename','unsaved-edit']
+    else if(kind==='editor') checks=['active-document','no-editor']
     else if(kind==='terms') checks=['hover','definition','diagnostics','unsaved-edit','limit-and-recovery','packaged-guide']
     else if(kind==='learning') {
       assert.equal(result.official,'3.2.3')
@@ -52,4 +62,4 @@ for(const version of versions) {
     for(const check of checks) assert.ok(result.checks.includes(check),file+' missing '+check)
   }
 }
-console.log('Verified installed '+platform+' receipts for both editor versions')
+console.log('Verified installed '+platform+' receipts for '+(selected||'both editor versions'))
