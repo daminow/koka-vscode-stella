@@ -1,0 +1,9 @@
+language core;
+
+fn first(value : Nat) -> Nat {
+  return succ(value)
+}
+
+fn main(value : Nat) -> Nat {
+  return first(value)
+}

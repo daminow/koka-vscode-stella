@@ -1,0 +1,18 @@
+{
+  "version": "1.150.0",
+  "node": "24.22.3",
+  "platform": "darwin",
+  "architecture": "arm64",
+  "trusted": false,
+  "checks": [
+    "installed-extension",
+    "textmate-keyword",
+    "stella-snippet",
+    "restricted-start-refused",
+    "zero-server-processes"
+  ],
+  "serverSha256": "1b8393a5e794cf476f134b279df2dfa62f0c3c1cf500c63ac491cbbb431a22dd",
+  "sdkSha256": "ae2c0a3401a79d42026b099efb5827cf92bb73d5f499aa59d0aa9ac0a5e2743a",
+  "profileShutdown": "exited",
+  "vsixSha256": "785ae4f0832379acc6889151e5bdcf9768dab317df6a7c499c0a1eab9909d41f"
+}

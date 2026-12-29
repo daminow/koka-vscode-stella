@@ -67,17 +67,29 @@ function createOwner() {
 
 function activateOwned(context, install) {
   const owner = createOwner();
-  try {
-    const result = install(owner);
-    context.subscriptions.push(owner);
-    return result;
-  } catch (error) {
+  function rollback(error) {
+    const index = context.subscriptions.indexOf(owner);
+    if (index >= 0) context.subscriptions.splice(index, 1);
     try {
       owner.dispose();
     } catch (cleanupError) {
       throw new AggregateError([error, cleanupError], 'Extension activation and cleanup failed.');
     }
     throw error;
+  }
+  try {
+    const result = install(owner);
+    context.subscriptions.push(owner);
+    if (result && typeof result.then === 'function') {
+      return Promise.resolve(result).then(value => {
+        if (owner.signal.aborted) throw new HostError('RESOURCE_CLOSED', 'Activation was disposed before startup finished.');
+        return value;
+      }).catch(rollback);
+    }
+    if (owner.signal.aborted) throw new HostError('RESOURCE_CLOSED', 'Activation was disposed before startup finished.');
+    return result;
+  } catch (error) {
+    return rollback(error);
   }
 }
 
@@ -263,6 +275,82 @@ function createDocumentScope(window, owner) {
   };
 }
 
+// VS Code registers the channel asynchronously. It exposes no ready event.
+// Close the public handle synchronously, but give a newly opened native channel
+// a short registration window before teardown to avoid a DisposableStore race.
+function lazyOutput(window, name) {
+  let channel;
+  let created;
+  return {
+    appendLine(line, reveal = false) {
+      if (!channel) {
+        channel = window.createOutputChannel(name);
+        created = performance.now();
+      }
+      channel.appendLine(line);
+      if (reveal) channel.show(true);
+    },
+    dispose() {
+      if (!channel) return;
+      const native = channel;
+      channel = undefined;
+      const wait = 250 - (performance.now() - created);
+      if (wait <= 0) return native.dispose();
+      setTimeout(() => {
+        try { native.dispose(); }
+        catch (error) { console.error('Output channel cleanup failed', error); }
+      }, wait);
+    },
+  };
+}
+
+// Create document and output resources only when a command uses them.
+function createEditorHost(vscode, context, owner, channelName) {
+  let documents;
+  let channel;
+  function assertOpen() {
+    if (owner.signal.aborted) throw new HostError('RESOURCE_CLOSED', 'The editor context is closed.');
+  }
+  return Object.freeze({
+    activeDocument() {
+      assertOpen();
+      documents ??= createDocumentScope(vscode.window, owner);
+      try {
+        return documents.capture();
+      } catch (error) {
+        if (error instanceof HostError && error.code === 'NO_ACTIVE_DOCUMENT') return undefined;
+        throw error;
+      }
+    },
+    writeLine(text) {
+      assertOpen();
+      if (!channel) {
+        channel = lazyOutput(vscode.window, channelName);
+        owner.use(channel);
+      }
+      channel.appendLine(text, true);
+    },
+    guideOperation() {
+      assertOpen();
+      return openPackagedGuide(vscode, context, owner);
+    },
+  });
+}
+
+// The extension chooses its own packaged guide. Callers cannot supply a path.
+function openPackagedGuide(vscode, context, owner) {
+  return promiseOperation(async signal => {
+    const assertOpen = () => {
+      if (signal.aborted || owner.signal.aborted) throw cancellationError(signal.aborted ? signal : owner.signal);
+    };
+    assertOpen();
+    const uri = vscode.Uri.joinPath(context.extensionUri, 'README.md');
+    const doc = await vscode.workspace.openTextDocument(uri);
+    assertOpen();
+    await vscode.window.showTextDocument(doc);
+  }, () => undefined);
+}
+
 function subscribe(owner, event, listener, onError) {
   let open = true;
   const resource = event((value) => {
@@ -303,7 +391,21 @@ function createWorkbench(vscode, owner, documents) {
 
   function command(id, decode, handler) {
     assertOpen();
-    return owner.use(vscode.commands.registerCommand(id, (...raw) => handler(decode(raw))));
+    let open = true;
+    function assertRegistered() {
+      assertOpen();
+      if (!open) throw new HostError('RESOURCE_CLOSED', 'The command registration is closed.');
+    }
+    const registration = vscode.commands.registerCommand(id, (...raw) => {
+      assertRegistered();
+      const args = decode(raw);
+      assertRegistered();
+      return handler(args);
+    });
+    return owner.use(() => {
+      open = false;
+      registration.dispose();
+    });
   }
 
   function stringCommand(id, handler) {
@@ -332,7 +434,7 @@ function createWorkbench(vscode, owner, documents) {
 
   function output(name) {
     assertOpen();
-    const channel = vscode.window.createOutputChannel(name);
+    const channel = lazyOutput(vscode.window, name);
     return manage(channel, {appendLine: (line) => channel.appendLine(line)});
   }
 
@@ -435,6 +537,6 @@ function createWorkbench(vscode, owner, documents) {
 }
 
 module.exports = {
-  HostError, StaleResultError, activateOwned, assertCurrent, callbackOperation, createDocumentScope,
+  HostError, StaleResultError, createEditorHost, openPackagedGuide, activateOwned, assertCurrent, callbackOperation, createDocumentScope,
   createLanguageSession, createOwner, createWorkbench, promiseOperation, runKoka, snapshotActive, subscribe,
 };

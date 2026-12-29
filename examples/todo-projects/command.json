@@ -1,0 +1,12 @@
+{
+  "publisher": "stella-koka",
+  "name": "todo-projects",
+  "title": "Todo Projects",
+  "version": "0.1.0",
+  "symbols": {
+    "languages": ["plaintext"],
+    "extensions": [".todo.txt"],
+    "prefix": "+",
+    "scope": "workspace"
+  }
+}

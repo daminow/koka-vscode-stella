@@ -1,0 +1,29 @@
+{
+  "folders": [
+    {"name": "Example", "path": "examples/editor-effect"},
+    {"name": "VS Code SDK", "path": "packages/vscode-sdk"},
+    {"name": "Terms", "path": "examples/terms"}
+  ],
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [{
+      "label": "Build Koka example",
+      "type": "process",
+      "command": "node",
+      "args": ["${workspaceFolder:Example}/build.mjs"],
+      "problemMatcher": []
+    }]
+  },
+  "launch": {
+    "version": "0.2.0",
+    "configurations": [{
+      "name": "Koka: запустить пример",
+      "type": "extensionHost",
+      "request": "launch",
+      "runtimeExecutable": "${execPath}",
+      "args": ["--extensionDevelopmentPath=${workspaceFolder:Example}", "${workspaceFolder:Example}/fixture"],
+      "preLaunchTask": "Build Koka example"
+    }]
+  },
+  "settings": {"debug.onTaskErrors": "abort"}
+}

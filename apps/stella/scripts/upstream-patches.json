@@ -1,0 +1,14 @@
+[
+  [
+    "  IsZero,\n",
+    "  IsZero,\n  Pred,\n"
+  ],
+  [
+    "      languageKey: IsZero.$type,\n      inputArguments: (node) => [node.n],\n    });",
+    "      languageKey: IsZero.$type,\n      inputArguments: (node) => [node.n],\n    }).finish();\n\n    typir.factory.Functions.create({\n      functionName: \"Nat::pred\",\n      inputParameters: [{ name: \"n\", type: typeNat }],\n      outputParameter: { name: NO_PARAMETER_NAME, type: typeNat },\n    }).inferenceRuleForCalls<Pred>({\n      languageKey: Pred.$type,\n      inputArguments: (node) => [node.n],\n    }).finish();"
+  ],
+  [
+    "      ParamDecl: (node) => node.paramType,",
+    "      ParamDecl: (node) => node.paramType,\n      ParenthesisedExpr: (node) => node.expr ?? InferenceRuleNotApplicable,"
+  ]
+]

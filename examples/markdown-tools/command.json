@@ -1,0 +1,14 @@
+{
+  "name": "markdown-tools",
+  "publisher": "stella-koka",
+  "version": "0.1.0",
+  "title": "Markdown Tools",
+  "commands": [
+    {"id":"strong","title":"Markdown: переключить жирное начертание","edit":true},
+    {"id":"code","title":"Markdown: оформить как встроенный код","edit":true},
+    {"id":"quote","title":"Markdown: добавить цитату","edit":true},
+    {"id":"heading","title":"Markdown: задать уровень заголовка","edit":true,"args":[
+      {"name":"level","type":"int","min":1,"max":6,"default":2,"prompt":"Уровень заголовка от 1 до 6"}
+    ]}
+  ]
+}

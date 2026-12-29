@@ -1,0 +1,33 @@
+{
+  "vscode": "1.150.0",
+  "node": "24.22.3",
+  "checks": {
+    "initializationAndEnvironment": "passed",
+    "workspaceScope": "passed",
+    "contentModifiedRetryAndPartialTree": "passed",
+    "staleDuringAsyncSelection": "passed",
+    "coalescedRefreshes": 100,
+    "cancelStaleRefresh": "passed",
+    "invalidTreeAndServerEdit": "passed",
+    "timeoutRecovery": "passed",
+    "crashRecovery": "passed",
+    "stopDuringStart": "passed",
+    "backoffRestarts": 3,
+    "coalescedRestarts": 10,
+    "cleanRestartCycles": 20,
+    "encodingAndLimits": {
+      "textUtf8": 1048576,
+      "responseBytes": 2097152,
+      "nodes": 10000,
+      "depth": 128,
+      "wideRoundTripMs": 176
+    },
+    "editReopenAndCloseBeforeRetry": "passed",
+    "baselineDiagnosticConvergence": "passed"
+  },
+  "status": "passed",
+  "profileShutdown": "force-closed-by-test-runner",
+  "extensionSha256": "7ef5eeeb3b17e7e8fc5f3e558565f7c0e0f5899b12c04d196d3bd7b3a9f7d597",
+  "fixtureServerSha256": "982412f36379037912254be0c151872c89eef477be244a99b457fa55de2a9346",
+  "sdkSha256": "dee44f212897ec31da7737363df637c71930eb5a629dd553cffec09218297f57"
+}

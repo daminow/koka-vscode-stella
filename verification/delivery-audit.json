@@ -1,10 +1,14 @@
 {
   "status": "passed",
-  "checkedTextItems": 444,
+  "checkedTextItems": 537,
   "packageSha256": {
-    "stella-koka-0.1.1.vsix": "fe2e80a9848932d609754ddc371fcec29ecbb03f27d36c703fa652001c5f760f",
+    "stella-koka-0.4.1.vsix": "11813393a8da93fe01db832cc797b19a04404a00bac1dc2303d920d18811fb86",
     "koka-vscode-sdk-0.1.0.tgz": "05e7c10e5e9d9f774caafaef4d9fe4566b23099b02583e79c0f02ee418e5ed4d",
-    "stella-server-sdk-0.1.0.tar.gz": "14b9038e62571df6e6488bee9245fdd870652fda42386c8160520bd86e11b44b"
+    "stella-server-sdk-0.2.0.tar.gz": "f5ba3c5c9db1f7dc17971aead543aa6a23328039e521a8cc170cb6e8e91d8206",
+    "stella-check-0.4.1.cjs": "5380f7036334b6be5d1b24dbc141ce34adfb4136e6fac6859d78b621a6df2254",
+    "koka-terms-0.1.0.vsix": "b7b5c9f0f8e576834cd32df095c8c26db3c703a13ba1317ad6d87e44907d9482",
+    "stella-playground.html": "33cbcf67f29a28ea118dce850c9d3532e5be909e8e8205262323d3a8c29a3eac",
+    "koka-learning-0.2.0.vsix": "066fa610206879362e5d0d6858e774f0e113395193736f33c4ea1ff7b39d2dad"
   },
   "absoluteOperatorPaths": 0,
   "invisibleControls": 0,

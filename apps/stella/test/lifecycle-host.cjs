@@ -177,11 +177,9 @@ async function verifyDiagnostics(api, primary) {
     await replace(editor, 'language core;\n// diagnostic-old\n');
     await until('older diagnostics staged', () => records(primary, 'diagnosticHeld').length > held);
     await replace(editor, 'language core;\n// diagnostic-new\n');
-    await until('authoritative diagnostic after delayed old publication', () => {
-      const first = observed.indexOf('current diagnostic');
-      const old = observed.indexOf('obsolete diagnostic', first + 1);
-      return first >= 0 && old > first && observed.indexOf('current diagnostic', old + 1) > old;
-    });
+    await until('current diagnostic', () => observed.includes('current diagnostic'));
+    await sleep(550);
+    assert.ok(!observed.some(message => message.includes('obsolete diagnostic')), JSON.stringify(observed));
     assert.deepEqual(vscode.languages.getDiagnostics(document.uri).map((value) => value.message), ['current diagnostic']);
     await replace(editor, 'language core;\n');
     await until('empty diagnostic replacement', () => vscode.languages.getDiagnostics(document.uri).length === 0);
@@ -366,7 +364,7 @@ exports.run = async () => {
     await verifySelectionRaces(api, primary, holdReveal);
     result.checks.editReopenAndCloseBeforeRetry = 'passed';
     await verifyDiagnostics(api, primary);
-    result.checks.baselineDiagnosticConvergence = 'passed';
+    result.checks.staleDiagnosticsRejected = 'passed';
     result.status = 'passed';
   } catch (error) {
     result.status = 'failed';

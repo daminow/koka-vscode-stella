@@ -1,0 +1,10 @@
+{
+  "version": "1.150.0",
+  "platform": "win32",
+  "checks": [
+    "active-document",
+    "no-editor"
+  ],
+  "profileShutdown": "exited",
+  "vsixSha256": "85b265754568a50a9429326ef3006e2874c61a9e72d322e39bc215613df82b04"
+}

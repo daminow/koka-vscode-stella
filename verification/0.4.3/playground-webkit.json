@@ -1,0 +1,21 @@
+{
+  "engine": "webkit",
+  "browser": "26.6",
+  "exerciseCount": 6,
+  "htmlSha256": "cc5f1f6cc61b991d6bcbf54761a70679a10b286dda9dde1c73258b6e3d1aa511",
+  "checks": [
+    "offline-file",
+    "visible-hint",
+    "incorrect-solution",
+    "diagnostic-navigation",
+    "all-exercise-solutions",
+    "reset-and-undo",
+    "draft-and-progress-after-reload",
+    "local-download",
+    "evaluation-budget",
+    "input-byte-budget",
+    "stale-results-refused",
+    "mobile-layout",
+    "no-network"
+  ]
+}

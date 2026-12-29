@@ -9,7 +9,7 @@
   ],
   "compiler": "3.2.9",
   "upstreamLatestResolved": "https://github.com/koka-lang/koka/releases/tag/v3.2.9",
-  "upstreamLatestCheckedOn": "2026-12-12",
+  "upstreamLatestCheckedOn": "2026-12-29",
   "installedCompilerSha256": "ab6e7ab48281bd9351d8f21494f9cd6cc60cf194de51768c427a9fe16d911888",
   "installedStandardLibrary": {
     "files": 150,
@@ -29,7 +29,7 @@
     "version": "0.1.3",
     "vsixSha256": "3b76346759933d0bd43facf18a35c5482b3443856eb8e65795b74f0ad595b4a7"
   },
-  "lockfileSha256": "e5d4322a522208860bd7b98772efbfac4c2f537e4d54f0dd758716f0e7f280bf",
+  "lockfileSha256": "2491af0517b969df733f3899e44f50b02e430e84445a3099ee24b6facb355d66",
   "distributionDigestSource": "https://github.com/koka-lang/koka/releases/expanded_assets/v3.2.9",
   "localArchiveComparedToDistribution": true,
   "distributionComparison": {

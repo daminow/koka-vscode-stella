@@ -34,11 +34,15 @@ function createLanguageSession({bind, onState, recoveryDelay}, {HostError, creat
     return result;
   }
 
+  function cleanup(session, action) {
+    try { action(); } catch (error) { session.errors.push(error); }
+  }
+
   function invalidate(session) {
     if (!session || session.owner.signal.aborted) return;
-    session.owner.dispose();
-    if (!session.runningAt) session.connection.terminate();
-    onState('stopped');
+    cleanup(session, () => session.owner.dispose());
+    if (!session.runningAt) cleanup(session, () => session.connection.terminate());
+    cleanup(session, () => onState('stopped'));
   }
 
   async function stop() {
@@ -46,17 +50,25 @@ function createLanguageSession({bind, onState, recoveryDelay}, {HostError, creat
     if (!session) return;
     active = undefined;
     invalidate(session);
-    const {connection} = session;
-    const expire = () => connection.terminate();
+    const {connection, errors} = session;
+    const expire = () => cleanup(session, () => connection.terminate());
     try {
       await deadline(connection.stop(STOP_TIMEOUT - 250), STOP_TIMEOUT, expire);
     } catch {
       expire();
-    } finally {
-      await deadline(connection.dispose(STOP_TIMEOUT), STOP_TIMEOUT, expire).catch(() => {});
-      expire();
-      await deadline(connection.waitForExit(), STOP_TIMEOUT, expire);
     }
+    try {
+      await deadline(connection.dispose(STOP_TIMEOUT), STOP_TIMEOUT, expire);
+    } catch (error) {
+      errors.push(error);
+    }
+    expire();
+    try {
+      await deadline(connection.waitForExit(), STOP_TIMEOUT, expire);
+    } catch (error) {
+      errors.push(error);
+    }
+    if (errors.length) throw new AggregateError(errors, 'Language session cleanup failed.');
   }
 
   function recover(session) {
@@ -67,6 +79,9 @@ function createLanguageSession({bind, onState, recoveryDelay}, {HostError, creat
     const recovering = generation;
     const delay = recoveryDelay(attempts++);
     if (!Number.isInteger(delay) || delay < 0 || delay > 60_000) {
+      enqueue(async () => {
+        if (active === session) await stop();
+      }).catch(() => {});
       onState('failed');
       return;
     }
@@ -74,6 +89,7 @@ function createLanguageSession({bind, onState, recoveryDelay}, {HostError, creat
     retryTimer = setTimeout(() => {
       retryTimer = undefined;
       enqueue(async () => {
+        if (active !== session || generation !== recovering || closed) return;
         await stop();
         if (generation === recovering && !closed) await start(selected);
       }).catch(() => {});
@@ -83,7 +99,7 @@ function createLanguageSession({bind, onState, recoveryDelay}, {HostError, creat
   async function start(selected) {
     if (closed || target !== selected || selected === undefined) return;
     const owner = createOwner();
-    const session = {owner, target: selected};
+    const session = {owner, target: selected, errors: []};
     let connection;
     try {
       connection = bind(selected, owner, () => recover(session));
@@ -95,9 +111,9 @@ function createLanguageSession({bind, onState, recoveryDelay}, {HostError, creat
     session.connection = connection;
     session.value = connection.value;
     active = session;
-    onState('starting');
     try {
-      await deadline(connection.start(), START_TIMEOUT, () => connection.terminate());
+      onState('starting');
+      await deadline(connection.start(), START_TIMEOUT, () => cleanup(session, () => connection.terminate()));
       if (active !== session || owner.signal.aborted || closed) {
         throw new HostError('SERVER_STOPPED', 'The language server was stopped.');
       }

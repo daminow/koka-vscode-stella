@@ -1,0 +1,21 @@
+{
+  "name": "git-helper",
+  "publisher": "stella-koka",
+  "version": "0.1.0",
+  "title": "Git Helper",
+  "commands": [
+    {"id":"clean","title":"Git: убрать лишние пробелы в заголовке"},
+    {"id":"check","title":"Git: проверить длину заголовка","args":[
+      {"name":"limit","type":"int","default":72,"prompt":"Максимальная длина заголовка"}
+    ]},
+    {"id":"format","title":"Git: составить заголовок коммита","args":[
+      {"name":"kind","type":"string","prompt":"Тип изменения, например fix или feat"},
+      {"name":"area","type":"string","default":"","prompt":"Область изменения, например api"},
+      {"name":"breaking","type":"bool","default":false,"prompt":"Добавить ! для несовместимого изменения?"}
+    ]},
+    {"id":"branch","title":"Git: предложить имя ветки","args":[
+      {"name":"group","type":"string","default":"feature","prompt":"Префикс ветки, например feature или fix"},
+      {"name":"ticket","type":"int","default":0,"prompt":"Номер задачи или 0 для пропуска"}
+    ]}
+  ]
+}

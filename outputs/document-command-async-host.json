@@ -10,8 +10,8 @@
       "generated_module_sha256": "f99f41b62df3b8851a6474951c1ac7fc0c35a9992ddc80bdb8d91c2ac93ccec2",
       "node": "passed",
       "host": {
-        "vscode": "1.148.0",
-        "node": "24.22.1",
+        "vscode": "1.150.0",
+        "node": "24.22.3",
         "positive": "Koka document sample.stella: fn main(n: Nat) -> Nat { return n }",
         "thenableReceiverAndErrors": "passed",
         "cancellation": "passed",
@@ -32,8 +32,8 @@
       "generated_module_sha256": "f3c9b93013baa3f35c0befab0929a15121dd2eadbc0525dd2ae5bee127aba09c",
       "node": "passed",
       "host": {
-        "vscode": "1.148.0",
-        "node": "24.22.1",
+        "vscode": "1.150.0",
+        "node": "24.22.3",
         "positive": "Koka document sample.stella: fn main(n: Nat) -> Nat { return n }",
         "thenableReceiverAndErrors": "passed",
         "cancellation": "passed",
@@ -47,8 +47,8 @@
       },
       "vsix_sha256": "de0b02f8a2fab37e3e5505ce8984c1e028087edcfafdb90d5a314af979a8cc87",
       "installed": {
-        "vscode": "1.148.0",
-        "node": "24.22.1",
+        "vscode": "1.150.0",
+        "node": "24.22.3",
         "value": "Koka document sample.stella: fn main(n: Nat) -> Nat { return n }",
         "status": "passed"
       }
@@ -61,8 +61,8 @@
       "generated_module_sha256": "372e0f7d1e3d1588b73bc121a5c74ad31110a19b54d97f2241535c64c9c9d9a0",
       "node": "passed",
       "host": {
-        "vscode": "1.148.0",
-        "node": "24.22.1",
+        "vscode": "1.150.0",
+        "node": "24.22.3",
         "positive": "Koka revised document sample.stella: fn main(n: Nat) -> Nat { return n }",
         "thenableReceiverAndErrors": "passed",
         "cancellation": "passed",
@@ -76,14 +76,15 @@
       },
       "vsix_sha256": "528503b7f9df02ee053f4dab7d9f5cb93ccb087283db57b736c0897c0f6d4624",
       "installed": {
-        "vscode": "1.148.0",
-        "node": "24.22.1",
+        "vscode": "1.150.0",
+        "node": "24.22.3",
         "value": "Koka revised document sample.stella: fn main(n: Nat) -> Nat { return n }",
         "status": "passed"
       }
     }
   ],
-  "checkout_head": "f80fcc4741c6c6f4770f4db40a490e74b032813c",
+  "checkout_head": "source-snapshot-no-git",
+  "checkout_status": "unavailable",
   "compiler_version": "3.2.9",
   "compiler_sha256": "ab6e7ab48281bd9351d8f21494f9cd6cc60cf194de51768c427a9fe16d911888",
   "node_version": "v22.12.0",
@@ -92,10 +93,9 @@
     "package.json": "b7594858faefa17a5c74afc4323fae83b83b68bd885dcae46628fe060fa54b0c",
     "extension.cjs": "63df1925d78a99df230646e83d4b5e53fd0296bf05cd19b45e0d80bf694af1c9",
     "host-test.cjs": "e1feaed4acbf8f99f411abb7f3cf3890494341e8d86fc9fe1e92d9b5c0dcfed4",
-    "installed-test.cjs": "bf7b7da24050f240f2c7f65a15cb1dda4296f1d7868bdda35a81ffb2ed8530e2",
-    "run.py": "a62a969e0e5ad9cae949b93b9488d187e33d63f6abe94f839955fbe929f5bdb1"
+    "installed-test.cjs": "63def3c03c0da6f06a483c404fc16ccce4007f274d0bd2f3fe9bfcd58036ed80",
+    "run.py": "48913db8a78ade33f149ee26a2eff6938f20969c831e934c437cd469bf5427cf"
   },
   "sdk_archive_sha256": "05e7c10e5e9d9f774caafaef4d9fe4566b23099b02583e79c0f02ee418e5ed4d",
-  "status": "passed",
-  "checkout_dirty": true
+  "status": "passed"
 }

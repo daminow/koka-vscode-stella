@@ -1,0 +1,22 @@
+{
+  "publisher": "stella-koka",
+  "name": "todo-studio",
+  "title": "Todo Studio",
+  "version": "0.1.1",
+  "files": {"language":"plaintext", "extension":".todo.txt"},
+  "commands": [
+    {"id":"help", "title":"Todo: как записать задачу"},
+    {"id":"toggle", "title":"Todo: изменить статус", "edit":"lines"},
+    {"id":"tag", "title":"Todo: добавить метку", "edit":"lines", "args":[
+      {"name":"label", "choices":["work","home","phone","waiting"], "prompt":"Выбери метку"}
+    ]},
+    {"id":"task", "title":"Todo: превратить строки в задачи", "edit":"lines", "args":[
+      {"name":"level","type":"int","min":0,"max":3,"default":0,"prompt":"Приоритет от 1 до 3 или 0 без приоритета"},
+      {"name":"done","type":"bool","default":false,"prompt":"Уже выполнено?"}
+    ]}
+  ],
+  "onSave": "lines",
+  "diagnostics": true,
+  "assist": ["@", "#"],
+  "symbols": {"prefix":"+", "scope":"workspace"}
+}

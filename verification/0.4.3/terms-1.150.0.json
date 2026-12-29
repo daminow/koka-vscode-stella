@@ -1,0 +1,15 @@
+{
+  "platform": "darwin",
+  "architecture": "arm64",
+  "version": "1.150.0",
+  "checks": [
+    "hover",
+    "definition",
+    "diagnostics",
+    "unsaved-edit",
+    "limit-and-recovery",
+    "packaged-guide"
+  ],
+  "profileShutdown": "exited",
+  "vsixSha256": "55cce89eb76bbeebe0f3122d6096055cc978edaf88bd213aa5f9fadb705f2ee1"
+}

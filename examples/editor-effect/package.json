@@ -1,0 +1,29 @@
+{
+  "name": "editor-effect-example",
+  "displayName": "Koka: имя текущего файла",
+  "publisher": "stella-koka",
+  "version": "0.1.3",
+  "scripts": {
+    "test": "node preview.mjs --check",
+    "preview": "node preview.mjs"
+  },
+  "engines": {
+    "vscode": "^1.110.1"
+  },
+  "main": "./extension.cjs",
+  "contributes": {
+    "commands": [
+      {
+        "command": "kokaExample.currentFileLabel",
+        "title": "Koka: показать имя файла"
+      }
+    ]
+  },
+  "description": "Первый пример расширения с эффектом vscode на Koka.",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": true
+  }
+}

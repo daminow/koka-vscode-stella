@@ -11,7 +11,7 @@
     "restricted-start-refused",
     "zero-server-processes"
   ],
-  "serverSha256": "2288e844d668f7885d4cac04f3081814188589872c16f4151fc25c52e11b9f32",
+  "serverSha256": "68380ef5fe1fbac17e036cb6e9a262cb2da8a0fbe66a9cafdbfb2f533ccbf1df",
   "sdkSha256": "05e7c10e5e9d9f774caafaef4d9fe4566b23099b02583e79c0f02ee418e5ed4d",
-  "vsixSha256": "fe2e80a9848932d609754ddc371fcec29ecbb03f27d36c703fa652001c5f760f"
+  "vsixSha256": "11813393a8da93fe01db832cc797b19a04404a00bac1dc2303d920d18811fb86"
 }

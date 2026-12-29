@@ -1,46 +1,428 @@
-# Koka VS Code SDK 0.1.0
+# Клиентский SDK Koka для VS Code 0.10.1
 
-This package supplies the Koka modules and JavaScript adapter used to build desktop VS Code extensions. It targets Koka 3.2.9 on `jsnode`. The editor provides `vscode` at runtime. Each extension supplies its own manifest and declares the minimum VS Code version required by its features.
+## От пустой папки до расширения
 
-## Build a consumer
+Нужны Node.js 22 и Koka 3.2.9. В пустой папке распакуй `tar -xzf koka-vscode-sdk-0.10.1.tgz`. Рядом с папкой `package` создай два файла. Устанавливать зависимости через npm не нужно.
 
-1. Verify the SDK archive's SHA-256 against the release manifest and extract it in your build directory. The npm archive extracts into `package/`.
-2. Add the extracted directory to the Koka compiler's include path. Keep the emitted ES modules and runtime imports together.
-3. In your trusted JavaScript activation entry, import the compiled application with dynamic `import()`. Bundle the SDK's `host.cjs` or copy it and `language-session.cjs` into your extension at the path the entry requires. Keep the Koka runtime as emitted ES modules.
-4. Package the extension and load it in a desktop Extension Host. Change the formatting expression in your `.kk` entry, rebuild from the same SDK archive and check the changed command result.
+**command.kk** задаёт ответ команды. Оставь имя модуля и сигнатуру функции без изменений.
 
-```sh
-mkdir -p build/sdk
-tar -xzf koka-vscode-sdk-0.1.0.tgz -C build/sdk
-koka --target=jsnode -j1 -O2 --library \
-  --include=src --include=build/sdk/package --outputdir=dist/koka \
-  src/document-report.kk
+```koka
+module command
+import vscode/editor
+
+pub fun label() : vscode string
+  first-line-or("Нет файла")
 ```
 
-The release's `examples/document-command` directory provides the application, minimal manifest, activation entry and native-host test. Pass the release archive to its runner as `--sdk-archive`. It uses the same bytes for the original and changed application builds.
+**command.json** задаёт имя расширения, автора пакета, версию и текст для палитры команд.
 
-## Koka API
+```json
+{"name":"first-line","publisher":"local","version":"0.1.0","title":"Показать первую строку"}
+```
 
-| Module | Use |
+Из этой папки запусти
+
+```sh
+node package/command.mjs --line "Привет"
+node package/command.mjs --empty
+node package/command.mjs --pack
+```
+
+Ответы — `Привет` и `Нет файла`. Третья команда создаст или заменит `first-line-0.1.0.vsix`. Установи его через **Extensions → … → Install from VSIX**. Вызови **Показать первую строку** через палитру. Ответ появится в одноимённом канале вывода.
+
+Для автоматической проверки создай рядом **cases.json** и выполни `node package/command.mjs --test`.
+
+```json
+[{"line":"Привет","expect":"Привет"},{"line":"","expect":""},{"empty":true,"expect":"Нет файла"}]
+```
+
+## Добавить вторую команду и аргументы
+
+В конце того же `command.kk` добавь функцию
+
+```koka
+pub fun add-tag(tag : string) : vscode string
+  tag ++ ": " ++ first-line-or("Нет файла")
+```
+
+Замени `command.json` целиком. Каждому `id` соответствует публичная функция с тем же именем. Используй строчные латинские буквы, цифры и дефисы, например `check-title`. Порядок и типы параметров должны совпадать.
+
+```json
+{
+  "name":"first-line","publisher":"local","version":"0.1.0","title":"Первая строка",
+  "commands":[
+    {"id":"label","title":"Показать первую строку"},
+    {"id":"add-tag","title":"Добавить пометку","args":[{"name":"tag","prompt":"Пометка"}]}
+  ]
+}
+```
+
+Сохрани в `cases.json`
+
+```json
+[{"command":"label","empty":true,"expect":"Нет файла"},
+ {"command":"add-tag","args":["fix"],"line":"Вход","expect":"fix: Вход"}]
+```
+
+```sh
+node package/command.mjs --list
+node package/command.mjs --command add-tag --arg fix --line "Вход"
+node package/command.mjs --test
+node package/command.mjs --pack
+```
+
+- Для каждого параметра укажи отдельный `--arg`. Для отрицательного числа пиши `--arg=-5`. Вместо повторения флага можно передать массив JSON, например `--args '["fix"]'`. При одной команде можно опустить `--command`.
+- Поле `type` принимает `string` (по умолчанию), `int` (от −2147483648 до 2147483647) или `bool` (`true`, `false`). В JSON числа и логические значения пишутся без кавычек. Параметры с `default` идут после обязательных, например `{"name":"limit","type":"int","default":72}`.
+- В палитре редактор спросит обязательные параметры и параметры с `prompt`. Esc отменяет команду. Если редактор или версия документа изменились во время ввода, повтори вызов. В терминале вопросов нет, пропущенные необязательные параметры получают `default`.
+- Полный идентификатор имеет вид `publisher.name.id`. Пример вызова из другого расширения — `vscode.commands.executeCommand("local.first-line.add-tag", "fix")`. Передавай значения по порядку. Вызов без значений работает как палитра. Если передано хоть одно, диалогов нет. Без поля `commands` сохраняются прежний идентификатор `.run` и функция `label()`.
+
+**Границы примера.** Обычная команда возвращает строку для панели вывода. Команда с edit возвращает текст замены. Проверки используют виртуальный файл `sample.txt`. Справка и другие функции настоящего редактора в этом режиме недоступны. В VSIX попадут скомпилированный код, адаптер, описания команд, лицензия и содержимое `README.md`, если он есть. Проверь этот файл перед передачей архива. Для подписки на события используй API ниже.
+
+## Одно расширение со всеми возможностями
+
+Начни с `import vscode/extension`. Этот модуль открывает команды редактора, диагностику, дополнение и навигацию. Все прежние импорты тоже работают. Для нескольких функций достаточно одного фильтра файлов.
+
+В **command.kk** запиши три функции. Первая работает с выделением, вторая форматирует строку при сохранении, третья показывает ошибку при вводе.
+
+```koka
+module command
+import vscode/extension
+
+pub fun toggle(line : string) : string
+  if line.starts("[ ] ") then "[x] " ++ line.drop-start("[ ] ")
+  elif line.starts("[x] ") then "[ ] " ++ line.drop-start("[x] ")
+  else line
+
+pub fun format-line(line : string) : string
+  if line.starts("[]") then "[ ] " ++ line.drop-start("[]").unindent
+  else line
+
+pub fun check-line(line : string) : list<issue>
+  if line.starts("[]") then
+    [fix-line(format-line(line), "Проверь флажок", "Исправить")]
+  else []
+```
+
+В **command.json** укажи тип файлов один раз.
+
+```json
+{
+  "publisher":"local", "name":"tasks", "version":"0.1.0", "title":"Tasks",
+  "files":{"language":"plaintext","extension":".todo.txt"},
+  "commands":[{"id":"toggle","title":"Tasks: изменить статус","edit":"lines"}],
+  "onSave":"lines",
+  "diagnostics":true
+}
+```
+
+Проверь три действия в **cases.json**.
+
+```json
+[{"command":"toggle","selection":"[ ] Чай\r\n[x] Хлеб\r\n","expect":"[x] Чай\r\n[ ] Хлеб\r\n"},
+ {"document":"[]Чай\n","expect":"[ ] Чай\n"},
+ {"check":"[ ] Чай","expect":[]}]
+```
+
+```sh
+node package/command.mjs --list
+node package/command.mjs --check "[]Чай"
+node package/command.mjs --test
+node package/command.mjs --pack
+```
+
+Добавляй только нужные возможности. Примеры ниже показывают каждую отдельно.
+
+| В command.json | Что написать в command.kk |
 | --- | --- |
-| `vscode/document` | Read URI, filename, first line and version from an opaque, immutable document snapshot. |
-| `vscode/bridge` | Await a typed JavaScript operation using `await-host`, or convert a void result with `await-void`. Start each exported asynchronous entry with `finish`. |
-| `vscode/session` | Create typed host operations for starting, awaiting readiness, stopping and disposing a managed language session. Compute a bounded recovery schedule using `retry-delay`. |
-| `vscode/workbench` | Register a string-argument command, subscribe to active-document changes, read a string setting, create output and status handles, publish a tree, or highlight a bounded document range. |
+| `"edit":"lines"` внутри команды | Функцию с именем команды. Первый аргумент — одна строка выделения |
+| `"onSave":"lines"` | `format-line(line : string) : string` |
+| `"onSave":true` | `format-document(text : string) : string` для всего текста |
+| `"diagnostics":true` | `check-line(line : string) : list<issue>` |
+| `"assist":["@","#"]` | `suggestions(before : string, trigger : string) : list<suggestion>` |
+| `"symbols":{"prefix":"+","scope":"workspace"}` | `symbol-role(before : string, name : string, after : string) : role` |
 
-Koka host effects are explicit. A synchronous callback registered by `register-string-command` receives a vector of strings and returns a string. An asynchronous command uses `runKoka` in the host entry and calls your Koka export with the resolve and reject callbacks. `finish` installs the asynchronous and exception handlers for each invocation. If it catches a Koka exception it rejects with a JavaScript `Error` containing the message. `await-host` carries JavaScript rejection values through `Failed` without converting them to strings.
+- Режим `lines` передаёт по одной непустой строке без разделителя. Возвращай одну строку. SDK сохраняет переводы строк и пустые строки. Для `edit` обрабатывается только выделенный фрагмент, поэтому выделяй строки целиком. Для преобразования всего выделения оставь `"edit":true`.
+- `files` ограничивает обработчики и команды редактирования локальными файлами. Команды вывода доступны и без редактора. Если нужны разные фильтры, убери общий `files` и укажи `languages` и `extensions` для каждого обработчика.
+- Для выбора из списка задай аргумент `{"name":"label","choices":["work","home"],"prompt":"Метка"}`. Функция получает обычную строку. Терминал и вызовы из расширений проверяют те же значения.
+- `fix-line(исправленный-текст, сообщение, название)` сравнивает непустую исходную строку с результатом. Одинаковые строки не создают диагностику. При вставке подсвечивается также один соседний символ. Для нескольких независимых ошибок используй `fix` или `fix-at`.
+- `text.starts("abc")` возвращает логическое значение. `text.drop-start("abc")` убирает префикс, только если он есть. `text.indent-of` возвращает начальные пробелы и табуляции, `text.unindent` — остальной текст.
 
-The successful `promiseOperation` callback runs a decoder supplied by the adapter before passing data into Koka. The decoder must produce the exact type expected by the Koka operation. Use `await-void` with an `undefined` decoder for a void result. This converts host void into Koka unit. Optional strings and documents convert to `Nothing` when absent. A host `null` string setting also counts as absent. Strings and booleans keep their primitive representation. The command and tree interfaces use vectors backed by arrays. Document versions are positive 32-bit values converted to Koka integers. Highlight offsets are nonnegative 32-bit values in UTF-16 units with an exclusive end.
+## Переход к определению, поиск использований и переименование
 
-## Host API and ownership
+Три действия редактора используют одну функцию. SDK выделяет имя и передаёт в Koka текст слева от префикса, само имя и весь текст справа от него. Например, в `project +work` это `"project "`, `"work"` и `""`.
 
-- `activateOwned(context, install)` installs synchronous resources, associates their owner with the extension context, and rolls back registrations if installation throws. `createOwner()` provides `signal`, `use(disposable)` and `dispose()` for other lifetimes. Dispose cancels pending work and attempts every cleanup. Release of an individual handle is idempotent.
-- `runKoka(start, {signal})` returns the host Promise. The start callback accepts the operation signal, resolve and reject callbacks, and may return a JavaScript cleanup function. Use a block callback when invoking the Koka export so the Koka unit return remains internal. Cancelling an already cancelled request skips setup.
-- `promiseOperation(start, decode)` assimilates Promise and Thenable results. `callbackOperation(setup)` covers host callbacks and accepts a cleanup function returned by setup. Both settle once, release resources before resuming and suppress late results. The host setup receives the signal, so it can cancel its own transport when supported.
-- `createDocumentScope(vscode.window, owner)` creates `capture()` and `current(snapshot)`. The latter compares editor, document, opening and version identity. Use it after each asynchronous boundary before applying a document result or selecting a range. The scope invalidates a snapshot if the active editor changed and then returned.
-- `createWorkbench(vscode, owner, documents)` supplies the host methods wrapped by `vscode/workbench`. `command(id, decode, run)` accepts a custom argument decoder. `stringCommand` accepts up to 32 arguments of at most 4,096 UTF-16 units each. `activeDocument` and `subscribe` can deliver repeated events while open and report callback failures to a non-throwing error handler. Output, status, tree and highlight handles reject use after disposal. Tree labels and IDs are text. The SDK tree limits depth to 64 and total nodes to 2,000.
-- `createLanguageSession({bind, onState, recoveryDelay})` owns one transport per target. Its `bind(target, owner, onUnexpectedClose)` callback returns the private client value and the transport's `start`, `stop(timeout)`, `dispose(timeout)`, `terminate` and `waitForExit` operations. The consumer installs the transport and chooses the workspace or other target before binding. The manager serializes target changes, cancels older requests on stop, waits for initialization and bounds transport teardown. `recoveryDelay(attempt)` produces a delay in milliseconds or a negative value to stop recovery. State notifications use `starting`, `running`, `stopped`, `recovering` and `failed`. Provide synchronous, non-throwing state and policy callbacks. Cancelling a Koka wait detaches its callback. The manager still owns the session until it stops or changes target.
+**command.kk**
 
-The host error codes include `NO_ACTIVE_DOCUMENT`, `STALE_DOCUMENT`, `CANCELLED`, `RESOURCE_CLOSED`, `INVALID_COMMAND_ARGUMENTS`, `INVALID_CONFIGURATION`, `INVALID_TREE` and `INVALID_RANGE`. For VS Code's public command UI, the host may wrap rejection objects. A trusted extension API or callback receives the original rejection value. A cleanup error can reject a successful operation or be aggregated with the primary failure.
+```koka
+module command
+import vscode/symbols
 
-An extension owns timeouts and policy decisions such as which workspace, URI scheme, file path or server is supported. Cancellation detaches the listener and suppresses late results. A host operation with irreversible effects must provide its own outcome and retry contract.
+pub fun symbol-role(before : string, name : string, after : string) : role
+  if before.trim == "project" && after.trim == "" then definition()
+  elif before.trim.starts-with("[ ]").is-just then reference()
+  else skip-symbol()
+```
+
+**command.json**
+
+```json
+{"publisher":"local","name":"projects","title":"Projects","version":"0.1.0",
+ "symbols":{"languages":["plaintext"],"extensions":[".todo.txt"],"prefix":"+","scope":"workspace"}}
+```
+
+**cases.json**
+
+```json
+[{"definition":"project +work\n[ ] +work","row":1,"expect":{"line":0,"start":9,"end":13}},
+ {"references":"project +work\n[ ] +work","expect":[{"line":1,"start":5,"end":9}]},
+ {"rename":"project +work\n[ ] +work","to":"home","expect":"project +home\n[ ] +home"}]
+```
+
+В терминале передай пробный документ целиком. Файлы на диске не меняются.
+
+```sh
+sample='project +work
+[ ] +work'
+node package/command.mjs --definition "$sample" --row 1
+node package/command.mjs --references "$sample"
+node package/command.mjs --rename "$sample" --to home
+node package/command.mjs --test
+node package/command.mjs --pack
+```
+
+Установи `projects-0.1.0.vsix`. В файле `week.todo.txt` в режиме Plain Text набери две строки из примера. На имени `work` во второй строке вызови **Go to Definition**, **Find All References** или **Rename Symbol**. Вводи новое имя без `+`. Настройка `local.projects.symbols` отключает все три действия.
+
+- `definition()` отмечает объявление, `reference()` — использование. Для комментариев и постороннего текста верни `skip-symbol()`. Регистр важен. У каждого имени одно общее значение в области поиска. Вложенных областей видимости нет.
+- Имя начинается с буквы или `_`. Дальше разрешены буквы, комбинируемые знаки, цифры, дефис и `_`. Необязательный `prefix` — один знак перед именем. Убери поле для обычных идентификаторов. В `a+work` плюс внутри слова не считается префиксом.
+- Позиция по умолчанию — конец первой строки. Укажи `--row` и `--at` или поля `row` и `at` в JSON. Счёт с нуля, столбцы в единицах UTF-16. Граница `end` исключена. Префикс остаётся на месте. Для включения определения в список использований добавь `--include-declaration` или `"includeDeclaration":true`.
+- Без `scope` проверяется один документ. Режим `workspace` требует `extensions` и ищет в текущей папке рабочей области. Без открытой папки остаётся один документ. Учитываются несохранённые правки открытых файлов. Для остальных используется поиск файлов VS Code со стандартными исключениями. Проверяются локальные файлы выбранного языка. Символические ссылки пропускаются.
+- При отсутствии единственного определения переход вернёт `null`, переименование будет отклонено. Поиск использований показывает все отмеченные ссылки с тем же именем. Занятое имя, изменение роли после замены или изменение файлов во время подготовки не допускают переименования.
+- Пределы поиска — 128 файлов, 131072 единицы UTF-16 на файл, 1048576 суммарно, 16384 на строку, 5000 символов в файле и 5000 замен за раз. Новое имя ограничено 128 единицами UTF-16. При превышении лимита операция прерывается.
+
+## Автодополнение и подсказки при наведении
+
+В `command.kk` опиши варианты один раз. Текст из `suggest` появится и в списке дополнений, и при наведении на готовое слово.
+
+```koka
+module command
+import vscode/assist
+
+pub fun suggestions(before : string, trigger : string) : list<suggestion>
+  [suggest("work", "Рабочая задача."), suggest("home", "Домашняя задача.")]
+```
+
+В `command.json` выбери, где и после каких символов показывать список.
+
+```json
+{"publisher":"local","name":"tags","title":"Tags","version":"0.1.0",
+ "assist":{"languages":["plaintext"],"extensions":[".todo.txt"],"triggers":["@"]}}
+```
+
+Проверь поведение в `cases.json`. Для отсутствующей подсказки укажи `null`, для пустого списка — `[]`.
+
+```json
+[{"complete":"Позвонить @","expect":["work","home"]},
+ {"complete":"@wo","expect":["work"]},
+ {"hover":"@work","expect":"Рабочая задача."},
+ {"hover":"@wo","expect":null}]
+```
+
+```sh
+node package/command.mjs --complete "@wo"
+node package/command.mjs --hover "@work"
+node package/command.mjs --test
+node package/command.mjs --pack
+```
+
+Установи `tags-0.1.0.vsix`. В файле `week.todo.txt` в режиме Plain Text набери `@wo` и выбери `work`. Если список скрыт, вызови **Trigger Suggest**. Наведи мышь на `@work`. Чтобы отключить оба вида подсказок, выключи `local.tags.assist` в настройках.
+
+- `before` — текст текущей строки слева от триггера. `trigger` — сам символ. Например, для `Купить @ho` функция получает `"Купить "` и `"@"`. Возвращай `[]`, если в этом месте подсказки не нужны.
+- Для обычных слов убери поле `triggers`. Тогда `trigger` будет пустой строкой, а `before` — текстом до текущего слова. Если список задан, указывай одиночные знаки вроде `@`, `#`, `:` без повторов. Внутри слова, например в `user@work`, триггер не срабатывает.
+- В `suggest` укажи слово без триггера. Используй буквы, цифры, подчёркивания и дефисы внутри слова. Регистр при поиске не учитывается. Для дополнения достаточно начала слова, для наведения нужно точное совпадение. При выборе варианта заменяется целое слово без триггера. Описание выводится как обычный текст.
+- В терминале позиция по умолчанию в конце строки. `--hover "A @work B" --at 4` проверяет слово в середине. В JSON используй `"at":4`. Позиция начинается с нуля в единицах UTF-16. Проверяется только одна строка.
+- Поле `languages` обязательно. Без `extensions` подходят все локальные файлы выбранных языков. Подсказки работают и с несохранёнными правками. Можно добавить `assist` рядом с `commands`, `diagnostics` и `onSave`.
+- Пределы на один запрос — 200 разных вариантов, 16384 единицы UTF-16 в строке, 128 в слове, 4096 в описании. Слишком длинные строки пропускаются.
+
+## Подсвечивать ошибки и предлагать исправления
+
+Создай рядом с распакованным SDK файл **command.kk**. В этом примере строка с `[X]` в начале получает подсветку и исправление. Если описание задачи отсутствует, покажем только сообщение.
+
+```koka
+module command
+import vscode/diagnostics
+
+pub fun check-line(line : string) : list<issue>
+  if line == "[ ]" then [problem("[ ]", "Добавь задачу")]
+  elif line.starts-with("[X]").is-just then
+    [fix("[X]", "Нужна строчная x", "Исправить флажок", "[x]")]
+  else []
+```
+
+**command.json** задаёт, какие документы проверять.
+
+```json
+{"publisher":"local","name":"tasks","title":"Tasks","version":"0.1.0",
+ "diagnostics":{"languages":["plaintext"],"extensions":[".todo.txt"]}}
+```
+
+**cases.json** можно составить по результату `--check`. Сверь подсветку и текст замены, прежде чем сохранять ожидаемый результат.
+
+```json
+[{"check":"[x] Чай","expect":[]},
+ {"check":"[ ]","expect":[{"line":0,"start":0,"end":3,"message":"Добавь задачу"}]},
+ {"check":"[X] Чай","expect":[{"line":0,"start":0,"end":3,"message":"Нужна строчная x","title":"Исправить флажок","replacement":"[x]"}]}]
+```
+
+```sh
+node package/command.mjs --check "[X] Чай"
+node package/command.mjs --test
+node package/command.mjs --pack
+```
+
+Установи `tasks-0.1.0.vsix`. Открой `work.todo.txt` в режиме Plain Text и введи `[X] Чай`. Установи курсор на флажок и вызови **Quick Fix** через лампочку. Файл меняется только при выборе исправления. Для отключения проверки выключи `local.tasks.diagnostics` в настройках.
+
+- Функция получает одну строку без перевода строки. Верни `[]`, если ошибок нет. В списке может быть несколько замечаний.
+- `problem(фрагмент, сообщение)` и `fix(фрагмент, сообщение, название, замена)` ищут первое точное совпадение. Для повторяющегося текста укажи перед первым аргументом весь текст слева. Например, `fix-at("🚀 a ", "a", "Повтор", "Удалить", "")` исправит второе `a` в строке `🚀 a a`. Для сообщения без замены есть `problem-at`. Все фрагменты должны быть непустыми. Исправление ограничено одной строкой.
+- SDK считает позиции самостоятельно. В тестах строки и столбцы нумеруются с нуля, столбцы измеряются в единицах UTF-16. Правая граница не включается.
+- Проверяются открытые файлы со схемой `file` после паузы 120 мс. Сохранять файл не нужно. После изменения документа выбери новое исправление. Максимальный размер — 131072 единицы UTF-16, выводятся первые 200 замечаний. Для больших файлов проверка пропускается.
+- Список языков обязателен. Суффиксы файлов необязательны, пиши их с точкой в нижнем регистре. В том же проекте можно использовать `commands` и `onSave`. Для автоматических проверок каждого режима создай отдельные строки в массиве `cases.json`.
+
+## Форматировать документ при сохранении
+
+Для автоматического форматирования достаточно двух файлов рядом с каталогом `package`. Команды палитры и JavaScript не нужны.
+
+**command.kk** получает весь документ с окончаниями строк LF. Пример заменяет табуляции двумя пробелами.
+
+```koka
+module command
+
+pub fun format-document(text : string) : string
+  text.split("\t").join("  ")
+```
+
+**command.json** ограничивает форматирование обычными текстовыми файлами с именами вроде `work.notes.txt`.
+
+```json
+{"publisher":"local","name":"notes","title":"Notes","version":"0.1.0",
+ "onSave":{"languages":["plaintext"],"extensions":[".notes.txt"]}}
+```
+
+Для проверок добавь **cases.json**.
+
+```json
+[{"document":"a\tb\r\n","expect":"a  b\r\n"},{"document":"","expect":""}]
+```
+
+```sh
+node package/command.mjs --list
+node package/command.mjs --document "Hello"
+node package/command.mjs --test
+node package/command.mjs --pack
+```
+
+Установи `notes-0.1.0.vsix` и сохрани `work.notes.txt` в режиме Plain Text. Чтобы отключить обработку, выставь `local.notes.formatOnSave` в `false`. Имя настройки всегда строится как `publisher.name.formatOnSave`. Отдельно включать встроенную настройку `editor.formatOnSave` не требуется.
+
+- `languages` — непустой список точных идентификаторов языков. Необязательный список `extensions` ограничивает имена файлов. Суффиксы указывай строчными буквами с точкой, без масок. Оба фильтра должны совпасть. Без суффиксов обрабатываются все файлы выбранных языков.
+- Работает для документов со схемой `file` при событии сохранения, включая фоновые вкладки. Редактор может пропустить событие, например при завершении работы. Обработчик возвращает правки, сам не вызывает сохранение. Форматирование отключается отдельно для каждого расширения.
+- Пиши быструю чистую функцию. Повторный запуск должен вернуть тот же результат. SDK восстанавливает LF или CRLF. При ошибке, смешанных окончаниях строк, удалении всего непустого содержимого или превышении лимита 131072 единицы UTF-16 правки пропускаются. Предупреждение показывается один раз за сеанс. Если версия документа изменилась, результат отбрасывается.
+- Можно добавить `commands` рядом с `onSave`. В `cases.json` для форматирования используй только `document` и `expect`. Режим `--document` проверяет функцию напрямую, без фильтров редактора и записи на диск.
+
+## Редактировать выделенный текст
+
+Начни с пустой папки и распакованного SDK. В `command.kk` напиши обычную функцию. Она получает выделенный текст и возвращает замену. Импорт редактора не нужен.
+
+```koka
+module command
+
+pub fun wrap(text : string) : string
+  "**" ++ text ++ "**"
+```
+
+В `command.json` укажи `"edit": true`. Текст выделения передаётся автоматически, добавлять его в `args` не нужно.
+
+```json
+{"publisher":"local","name":"example","version":"0.1.0","title":"Test",
+ "commands":[{"id":"wrap","edit":true,"title":"Wrap"}]}
+```
+
+В `cases.json` для такой команды задай `selection` вместо `line`.
+
+```json
+[{"selection":"Hello","expect":"**Hello**"}]
+```
+
+```sh
+node package/command.mjs --selection Hello
+node package/command.mjs --test
+node package/command.mjs --pack
+```
+
+Первая команда покажет `**Hello**` в терминале. В редакторе выдели слово и вызови **Wrap**. При нескольких выделениях функция выполняется для каждого из них. Один шаг отмены возвращает весь текст. Без выделения редактор подскажет, что делать. Пустые курсоры пропускаются. Команда не сохраняет файл.
+
+- Верни исходный текст, чтобы оставить его как есть. Пустая строка удаляет выделенный фрагмент. Функция должна быть чистой и завершаться. Для рекурсии проще обходить конечный список.
+- В одном расширении можно сочетать обычные команды и команды с `edit`. Дополнительные параметры идут после `text`. Например, для `heading(text : string, level : int)` задай `"args":[{"name":"level","type":"int","min":1,"max":6,"default":2,"prompt":"Уровень"}]`. Границы целых чисел включительные.
+- Esc отменяет ввод. При смене документа или выделения во время ввода повтори команду. Пересекающиеся выделения отклоняются. Общий предел для входа и отдельно для результата — 1 048 576 единиц UTF-16.
+- При вызове через `executeCommand` результат `true` означает применённую правку, `false` — отмену, отсутствие выделения или изменений. Ошибка редактора отклоняет вызов. Терминал показывает текст замены для одного выделения.
+
+## Прочитать имя файла
+
+Для своего расширения импортируй один модуль. Сохрани этот пример в `label.kk`.
+
+```koka
+module label
+
+import vscode/editor
+
+pub fun current-file-label() : vscode string
+  file-name-or("Нет открытого файла")
+```
+
+В каталоге с архивом SDK и `label.kk` выполни команды с Koka 3.2.9 и Node.js 22.
+
+```sh
+tar -xzf koka-vscode-sdk-0.10.1.tgz
+koka --target=jsnode -j1 --library --include=package --outputdir=build label.kk
+```
+
+Результат — модуль `build/label.mjs`. Для запуска команды нужен обработчик эффекта. В Koka Starter он уже подключён, из корня стартера можно сразу запустить `node preview.mjs`.
+
+## Выбрать функцию
+
+- `file-name-or("Без файла")` возвращает имя текущего файла.
+- `first-line-or("Без файла")` читает первую строку, включая несохранённые изменения. Пустая строка сохраняется.
+- `active-document()` возвращает `Nothing` или `Just(doc)`. Для нескольких полей возьми один снимок. Дополнительно импортируй `vscode/document` и используй `doc.name`, `doc.first-line`, `doc.uri` и `doc.version`.
+- `run-label` запускает функцию с эффектом `vscode`, выводит её строку один раз и возвращает ту же строку вызывающей стороне. Для самостоятельного управления выводом используй `run-vscode` и `write-line`.
+
+## Модули Koka
+
+| Модуль | Что умеет |
+| --- | --- |
+| `vscode/editor` | Даёт доступ к текущему документу и выводу команды. |
+| `vscode/guide` | Открывает упакованное руководство через `show-guide()`. |
+| `vscode/document` | Читает URI, имя, первую строку и версию неизменяемого снимка документа. |
+| `vscode/bridge` | Выполняет типизированный вызов JavaScript через `await-host`. Для операции без результата используй `await-void`. Асинхронный экспорт начинается с `finish`. |
+| `vscode/session` | Запускает и останавливает языковой сеанс, дожидается готовности и вычисляет задержку восстановления через `retry-delay`. |
+| `vscode/workbench` | Регистрирует команды, подписки и слушатели документа. Позволяет читать строковую настройку, выводить текст и статус, строить дерево и выделять диапазон. |
+
+Синхронная команда `register-string-command` получает вектор строк и возвращает строку. Для асинхронной команды вызови `runKoka` в адаптере и передай в экспорт Koka функции `resolve` и `reject`. `finish` устанавливает обработчики асинхронных операций и исключений. Исключение Koka становится JavaScript `Error`. `await-host` передаёт исходное значение JavaScript-отказа через `Failed`.
+
+Декодер должен возвращать именно тип, который ожидает Koka. Для `await-void` декодер возвращает `undefined`, который становится `unit`. Отсутствующие строки и документы становятся `Nothing`. Для строковой настройки `null` тоже означает отсутствие значения. Строки и логические значения сохраняют представление. Версии документов — положительные 32-битные числа. Позиции выделения — неотрицательные 32-битные смещения UTF-16 с исключённой правой границей.
+
+## JavaScript API
+
+- `activateOwned(context, install)` привязывает ресурсы к расширению. При ошибке установки регистрации откатываются. `createOwner()` предоставляет `signal`, `use(disposable)` и `dispose()`. Освобождение отменяет незавершённые операции и пытается закрыть каждый ресурс. Повторное закрытие отдельного ресурса безопасно.
+- `runKoka(start, {signal})` возвращает Promise. `start` получает сигнал операции, `resolve` и `reject`, а при необходимости возвращает функцию очистки. Вызови экспорт Koka внутри тела функции, чтобы `unit` остался внутри. Для уже отменённого сигнала настройка пропускается.
+- `promiseOperation(start, decode)` принимает Promise и Thenable. `callbackOperation(setup)` работает с колбэками и функцией очистки, возвращаемой из `setup`. Обе операции завершаются один раз и освобождают ресурсы до продолжения Koka. Сигнал позволяет адаптеру отменить собственный транспорт.
+- `createDocumentScope(vscode.window, owner)` даёт `capture()` и `current(snapshot)`. Вызови `current` после ожидания перед применением результата или выделением. Метод проверяет открытие, редактор, документ и его версию. Смена редактора инвалидирует снимок даже после возвращения в прежний редактор.
+- `createWorkbench(vscode, owner, documents)` предоставляет `command(id, decode, run)` и `stringCommand` с пределом 32 аргумента по 4 096 единиц UTF-16. `activeDocument` и `subscribe` могут вызывать обработчик многократно. Выход, статус, дерево и выделение закрываются вместе с владельцем. Предел дерева — 64 уровня и 2 000 узлов.
+- `createLanguageSession({bind, onState, recoveryDelay})` владеет одним транспортом для выбранной цели. `bind(target, owner, onUnexpectedClose)` возвращает клиент и операции `start`, `stop(timeout)`, `dispose(timeout)`, `terminate` и `waitForExit`. Менеджер последовательно меняет цель, отменяет старые запросы и ограничивает остановку. `recoveryDelay(attempt)` возвращает миллисекунды или отрицательное значение для остановки восстановления. Состояния: `starting`, `running`, `stopped`, `recovering`, `failed`. Обработчики состояния и политики должны быть синхронными и не выбрасывать исключения. Отмена ожидания в Koka отсоединяет колбэк. Транспорт остаётся у менеджера до остановки или смены цели.
+
+Основные коды ошибок: `NO_ACTIVE_DOCUMENT`, `STALE_DOCUMENT`, `CANCELLED`, `RESOURCE_CLOSED`, `INVALID_COMMAND_ARGUMENTS`, `INVALID_CONFIGURATION`, `INVALID_TREE`, `INVALID_RANGE`. Интерфейс VS Code может оборачивать объект ошибки. Прямой вызов доверенного API получает исходное значение. Ошибка очистки может завершить операцию отказом или объединиться с исходной ошибкой.
+
+Таймауты, разрешённые URI и выбор сервера определяет расширение. Для изменения с необратимым эффектом расширение определяет, как узнать результат и когда допустим повтор.
+
+## Эффект редактора (SDK 0.10.1)
+
+`vscode/editor` предоставляет `active-document` и `write-line`. Установи обработчик через `run-vscode(host, signal, action, resolve, reject)` при каждом вызове команды. Отсутствие редактора возвращает `Nothing`, ошибка закрытого владельца передаётся вызывающему коду.
+
+Для открытия руководства расширения используй операцию эффекта `open-guide()`. Обработчик через `runKoka` пробрасывает результат и отмену. Отмена прекращает ожидание результата. После передачи запроса редактору она не закрывает уже открытую вкладку.
