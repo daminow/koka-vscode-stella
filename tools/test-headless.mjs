@@ -8,7 +8,7 @@ const groups={
   core:[
     ['--test','tools/host-cleanup.test.cjs','tools/activation.test.cjs','tools/lifecycle.test.cjs',
       'tools/terms.test.cjs','apps/stella/test/session.test.cjs'],
-    ['tools/verify-archive.mjs'],['tools/verify-artifacts.mjs'],['verification/check-server.mjs'],
+    ['tools/verify-archive.mjs'],['tools/verify-artifacts.mjs'],['tools/pack-release.mjs'],['verification/check-server.mjs'],
     ['tools/test-suite.mjs','--packaged'],['apps/koka-learning/test/signature.cjs'],
     ['verification/audit-delivery.mjs']
   ],

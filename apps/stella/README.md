@@ -18,14 +18,15 @@
 
 ## Сборка
 
-Понадобятся Koka 3.2.9, Node.js по требованиям lockfile и архив `@koka-vscode/sdk` из поставки. Запусти из этой папки:
+Нужны Koka 3.2.9 и Node.js 22. Запусти команды из корня репозитория. Сборка использует `outputs/release/koka-vscode-sdk-0.10.1.tgz` и сверяет его контрольную сумму.
 
 ```sh
 npm ci --ignore-scripts
-STELLA_SDK_ARCHIVE=/path/to/koka-vscode-sdk-0.2.0.tgz npm run build
-npm run test:ipc
-npm run package
-node playground/build.cjs
+npm ci --prefix apps/stella --ignore-scripts
+npm run build --prefix apps/stella
+npm run test:ipc --prefix apps/stella
+npm run package --prefix apps/stella
+node apps/stella/playground/build.cjs
 ```
 
 Укажи `KOKA_COMPILER`, если компилятор отсутствует в PATH. Сборка проверяет SHA-256 закреплённого архива исходников Stella. Если зависимости установлены и архив скачан, настрой `STELLA_SOURCE_ARCHIVE` для сборки офлайн. VSIX и HTML появятся в `outputs/release` относительно корня репозитория. При установке VSIX компилятор не нужен.

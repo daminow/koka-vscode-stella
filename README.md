@@ -64,7 +64,7 @@ node package/command.mjs --command format --arg feat --arg api --arg true --line
 - [Я веду занятие](docs/ru/teachers/README.md). Подготовка класса и проверка первого урока.
 - [Я пишу расширение на Koka](docs/ru/koka/README.md). Задачи на типы и эффекты, первая команда и примеры SDK.
 
-[Предыдущая опубликованная сборка 0.4.2 RC1](https://github.com/daminow/koka-vscode-stella/releases/tag/v0.4.2-rc.1)
+[Скачать Koka / Stella 0.4.4](https://github.com/daminow/koka-vscode-stella/releases/tag/v0.4.4)
 
 ## Поставка и разработка
 

@@ -51,6 +51,9 @@ for (const project of ['apps/stella','examples/terms','examples/editor-effect','
     }
   }
   if (project==='apps/stella') {
+    const guide=Buffer.from(entries['extension/README.md'])
+    assert.deepEqual(guide,fs.readFileSync(path.join(root,project,'README.md')),'Repackage the updated Stella README')
+    assert.ok(guide.toString().includes('koka-vscode-sdk-0.10.1.tgz'),'Check the SDK in the Stella build instructions')
     const build = JSON.parse(Buffer.from(entries['extension/dist/build.json']).toString())
     assert.equal(build.sdkSha256,pins['0.10.1'])
     assert.ok(build.modules.includes('outline.mjs'))

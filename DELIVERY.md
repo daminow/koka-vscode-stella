@@ -1,8 +1,8 @@
 # Установка и сборка Koka / Stella
 
-## Локальная сборка 0.4.4
+## Koka / Stella 0.4.4
 
-Готовые файлы лежат в `outputs/release`. Начни с [Koka Starter](outputs/release/Koka-Starter.zip), если хочешь написать свою команду. Номера файлов в таблице относятся к локальной сборке. Предыдущий выпуск 0.4.2 RC1 на GitHub содержит другие версии.
+Готовые файлы лежат в `outputs/release`. Начни с [Koka Starter](outputs/release/Koka-Starter.zip), если хочешь написать свою команду. В [релизе 0.4.4](https://github.com/daminow/koka-vscode-stella/releases/tag/v0.4.4) доступны полный комплект `Koka-Stella-0.4.4.zip`, учебный архив `Stella-Classroom-0.4.4.zip` и отдельные файлы. Сверь скачанные файлы с `SHA256SUMS.txt`.
 
 | Задача | Файл |
 | --- | --- |
@@ -12,7 +12,7 @@
 | Подсвечивать ошибки и исправлять флажки в .todo.txt | `Todo-Doctor.zip`, `todo-doctor-0.1.0.vsix` |
 | Форматировать списки .todo.txt при сохранении | `Todo-Format.zip`, `todo-format-0.1.0.vsix` |
 | Редактировать выделения в Markdown | `Markdown-Tools.zip`, `markdown-tools-0.1.0.vsix` |
-| Проверить первую строку сообщения Git | `commit-subject-0.1.0.vsix` |
+| Проверить первую строку сообщения Git | `Commit-Subject.zip`, `commit-subject-0.1.0.vsix` |
 | Четыре команды Git Helper с аргументами | `Git-Helper.zip`, `git-helper-0.1.0.vsix` |
 | Собрать своё расширение VS Code на Koka | `koka-vscode-sdk-0.10.1.tgz` |
 | Запустить первую команду и увидеть имя открытого файла | `editor-effect-example-0.1.3.vsix` |
@@ -33,6 +33,8 @@
 ## Сборка из исходников
 
 Для примера открой [рабочую область](koka-stella.code-workspace) и нажми F5. Для полной сборки смотри [команды и установочные проверки](tools/installed-checks.md).
+
+После `npm test` выполни `node tools/pack-release.mjs release-files` из корня проекта. Команда создаст новую папку с комплектами и контрольными суммами. Если папка уже существует, выбери другое имя.
 
 ## Проверка из терминала
 
